@@ -381,11 +381,19 @@ const portadaHtml = () => `<!doctype html><html lang="es"><head><meta charset="u
     assert.ok(war.some((e) => e.resources.includes('src/vozpopuli-page.js') &&
       e.matches.length === 2 && e.matches.every((m) => m.includes('vozpopuli.com'))),
     'El shim debe declararse web-accessible solo para Vozpópuli');
-    const page = await browser.newPage();
-    await page.goto(`chrome-extension://${extensionId}/src/popup.html`);
-    const hasRes = await page.evaluate(() => fetch(chrome.runtime.getURL('src/vozpopuli-page.js')).then((r) => r.ok));
+    // El recurso debe servirse con el origen de la extensión. Se comprueba
+    // desde el worker (que siempre tiene `chrome`), no desde la página del
+    // popup: en Chrome for Testing de CI `chrome` puede no estar expuesto en
+    // el contexto de la página y el test fallaría con «chrome is not defined».
+    const hasRes = await worker.evaluate(async (id) => {
+      try {
+        const res = await fetch(`chrome-extension://${id}/src/vozpopuli-page.js`);
+        return res.ok;
+      } catch {
+        return false;
+      }
+    }, extensionId);
     assert.equal(hasRes, true, 'El shim debe ser accesible desde la extensión');
-    await page.close();
   }
 
   console.log('\nVerificación de Vozpópuli correcta.');
