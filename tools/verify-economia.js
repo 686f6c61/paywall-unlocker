@@ -14,7 +14,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const CHROME = require('./browser')();
+const browserUtil = require('./browser');
+const CHROME = browserUtil();
 const EXT = process.env.EXT_DIR ? path.resolve(process.env.EXT_DIR) : path.resolve(__dirname, '..');
 const SHOTS = fs.existsSync(path.join(EXT, 'tools')) ? path.join(EXT, 'tools') : __dirname;
 
@@ -73,12 +74,7 @@ const simulate = (bodySelector, boxClass) => {
     headless: true,
     userDataDir: profile,
     defaultViewport: { width: 1280, height: 900 },
-    args: [
-      `--disable-extensions-except=${EXT}`,
-      `--load-extension=${EXT}`,
-      '--disable-features=DisableLoadExtensionCommandLineSwitch',
-      '--no-first-run',
-    ],
+    args: browserUtil.extensionArgs(EXT),
   });
 
   const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/background.js'));

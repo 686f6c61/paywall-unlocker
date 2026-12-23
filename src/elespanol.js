@@ -24,42 +24,19 @@
   // En iframes de anuncios no hay artículo; el trabajo solo tiene sentido arriba.
   if (window.top !== window) return;
 
-  const HOST = location.hostname.replace(/^www\./, '');
-  const DISABLED_KEY = 'disabledHosts';
+  const {
+    HOST, isVisible, createFrameScheduler, createReporter, initSite, watchNavigation, createArticleWatcher,
+  } = window.__eeCommon;
 
   /** Ventana durante la que se cierran solos los modales que abre el sitio. */
   const AUTO_DISMISS_MS = 8000;
 
-  /** Tiempo máximo de espera del artículo en páginas que no lo tienen. */
-  const WATCH_TIMEOUT_MS = 30000;
-
   let enabled = false;
   let autoDismissUntil = 0;
-  let storyWatched = null;
-  let documentObserver = null;
-  let storyObserver = null;
-  let pendingFrame = 0;
-  let lastHref = navKey();
-  let lastIdleHref = '';
-  let paywallSeen = false;
   let loginOpen = false;
+  let paywallSeen = false;
 
-  /** Clave de navegación sin el hash: un salto de ancla no cambia de página. */
-  function navKey() {
-    return location.pathname + location.search;
-  }
-
-  /**
-   * Indica si un elemento se está pintando de verdad.
-   * @param {Element} el
-   * @returns {boolean}
-   */
-  const isVisible = (el) => {
-    const style = getComputedStyle(el);
-    const rect = el.getBoundingClientRect();
-    return style.display !== 'none' && style.visibility !== 'hidden' &&
-      Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0;
-  };
+  const reporter = createReporter();
 
   /** Indica si queda algún modal de pago a la vista. */
   const paywallModalVisible = () =>
@@ -78,7 +55,7 @@
 
     const story = document.querySelector('.Story');
     if (!story && !document.querySelector('.content-not-granted-paywall')) {
-      reportIdle();
+      reporter.idle();
       return;
     }
 
@@ -112,23 +89,18 @@
       '.article-body__content[style], .article-body__content [style*="filter"], ' +
       '.article-body__content [style*="max-height"]'
     ).forEach((el) => {
-      if (el.style.filter) el.style.filter = 'none';
-      if (el.style.maxHeight) el.style.maxHeight = 'none';
+      if (el.style.filter && el.style.filter !== 'none') el.style.filter = 'none';
+      if (el.style.maxHeight && el.style.maxHeight !== 'none') el.style.maxHeight = 'none';
     });
 
-    if (paywallModalVisible()) clearScrollLock();
+    // Dentro ya se comprueba que no quede un modal legítimo delante.
+    clearScrollLock();
     dismissPaywallModals();
-    reportUnlock();
+    if (paywallSeen) reporter.unlocked();
   };
 
   /** Agenda una única pasada de desbloqueo por fotograma. */
-  const scheduleUnlock = () => {
-    if (pendingFrame) return;
-    pendingFrame = requestAnimationFrame(() => {
-      pendingFrame = 0;
-      unlock();
-    });
-  };
+  const scheduleUnlock = createFrameScheduler(unlock);
 
   /**
    * Devuelve el scroll a la página mientras no haya un modal legítimo delante.
@@ -218,113 +190,32 @@
     window.setTimeout(() => observer.disconnect(), AUTO_DISMISS_MS + 1000);
   };
 
-  /**
-   * Vigila el nodo del artículo, que puede llegar después (document_start) o
-   * cambiar de estado si el propio medio reevalúa el acceso.
-   */
-  const watchStory = () => {
-    const story = document.querySelector('.Story');
-    if (story && story === storyWatched) return;
+  // El artículo puede llegar después (document_start) o cambiar de estado si el
+  // propio medio reevalúa el acceso.
+  const watcher = createArticleWatcher({
+    findTarget: () => document.querySelector('.Story'),
+    observe: { attributes: true, attributeFilter: ['data-user-access'] },
+    onMutate: scheduleUnlock,
+    onDetach: () => navigate(),
+  });
 
-    if (story) {
-      storyWatched = story;
-      documentObserver?.disconnect();
-      documentObserver = null;
-      storyObserver?.disconnect();
-      storyObserver = new MutationObserver((mutations) => {
-        if (mutations.some((m) => m.attributeName === 'data-user-access')) scheduleUnlock();
-      });
-      storyObserver.observe(story, { attributes: true, attributeFilter: ['data-user-access'] });
-      scheduleUnlock();
-      return;
-    }
-
-    // Todavía no hay artículo: se espera un tiempo acotado a que el parser lo
-    // inserte, para no dejar un observer vivo en portadas y secciones.
-    if (!documentObserver) {
-      documentObserver = new MutationObserver(scheduleUnlock);
-      documentObserver.observe(document.documentElement, { childList: true, subtree: true });
-      window.setTimeout(() => {
-        documentObserver?.disconnect();
-        documentObserver = null;
-      }, WATCH_TIMEOUT_MS);
-    }
+  /** Navegación interna (Marfeel cambia el contenido sin recargar) o sustitución del artículo. */
+  const navigate = () => {
+    autoDismissUntil = Date.now() + AUTO_DISMISS_MS;
+    paywallSeen = false;
+    loginOpen = false;
+    reporter.reset();
+    watcher.seek();
+    scheduleUnlock();
   };
 
-  /** Detecta navegación interna (Marfeel cambia el contenido sin recargar). */
-  const watchNavigation = () => {
-    window.setInterval(() => {
-      const current = navKey();
-      const detached = storyWatched !== null && !storyWatched.isConnected;
-      if (current === lastHref && !detached) return;
-
-      lastHref = current;
-      autoDismissUntil = Date.now() + AUTO_DISMISS_MS;
-      storyWatched = null;
-      paywallSeen = false;
-      loginOpen = false;
-      lastIdleHref = '';
-      watchStory();
-      scheduleUnlock();
-    }, 1000);
-  };
-
-  /** Muestra un aviso efímero de que el artículo se ha abierto. */
-  const showToast = () => {
-    if (document.visibilityState !== 'visible' || document.getElementById('ee-unlocker-toast')) return;
-
-    const toast = document.createElement('div');
-    toast.id = 'ee-unlocker-toast';
-    toast.setAttribute('role', 'status');
-    document.documentElement.appendChild(toast);
-
-    // El contenido se añade después de insertar el nodo para que la región
-    // viva se anuncie en los lectores de pantalla.
-    requestAnimationFrame(() => {
-      toast.textContent = 'Artículo desbloqueado';
-    });
-    window.setTimeout(() => toast.remove(), 2800);
-  };
-
-  /** Avisa de que la página no tiene artículo para apagar el distintivo. */
-  const reportIdle = () => {
-    if (lastIdleHref === navKey()) return;
-    lastIdleHref = navKey();
-    chrome.runtime.sendMessage({ type: 'idle' }).catch(() => {});
-  };
-
-  /** Suma el artículo al contador una sola vez por URL. */
-  const reportUnlock = async () => {
-    if (!paywallSeen) return;
-    const story = document.querySelector('.Story');
-    if (!story || story.dataset.eeCounted === '1') return;
-    story.dataset.eeCounted = '1';
-
-    try {
-      await chrome.runtime.sendMessage({
-        type: 'unlocked',
-        host: HOST,
-        url: location.href.split('#')[0],
-      });
-      showToast();
-    } catch {
-      // Si el mensaje no llega, se permite reintentar en la siguiente pasada.
-      delete story.dataset.eeCounted;
-    }
-  };
-
-  /** Punto de entrada: comprueba el toggle del sitio y arranca la vigilancia. */
-  const start = async () => {
-    const stored = await chrome.storage.local.get(DISABLED_KEY);
-    const disabled = Array.isArray(stored[DISABLED_KEY]) ? stored[DISABLED_KEY] : [];
-    if (disabled.includes(HOST)) return;
-
+  /** Arranca la vigilancia; se llama una vez se sabe que el sitio está activado. */
+  const mount = () => {
     enabled = true;
     autoDismissUntil = Date.now() + AUTO_DISMISS_MS;
     document.documentElement.dataset.eeUnlocker = 'on';
 
-    watchStory();
-    unlock();
+    watcher.seek();
 
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {
@@ -338,13 +229,7 @@
     document.addEventListener('click', revealLoginControls, true);
     window.addEventListener('load', scheduleUnlock);
     window.addEventListener('pageshow', scheduleUnlock);
-    watchNavigation();
-
-    try {
-      await chrome.runtime.sendMessage({ type: 'active', host: HOST });
-    } catch {
-      /* Sin service worker no hay distintivo, pero el desbloqueo sigue. */
-    }
+    watchNavigation(navigate);
   };
 
   // Respuesta al popup para pintar el estado real de la pestaña.
@@ -353,24 +238,12 @@
     sendResponse({
       enabled,
       host: HOST,
-      article: Boolean(document.querySelector('.Story')),
+      article: Boolean(document.querySelector('.Story, .content-not-granted-paywall')),
       paywall: paywallSeen,
-      source: document.documentElement.dataset.eeAmp ? 'amp'
-        : document.documentElement.dataset.eeJson ? 'json' : null,
+      source: paywallSeen ? 'dom' : null,
       paragraphs: document.querySelectorAll('.article-body__content p.paragraph').length,
     });
   });
 
-  start().catch(() => {
-    // Ante un fallo de almacenamiento se desbloquea igualmente y se mantiene
-    // el resto de la vigilancia.
-    enabled = true;
-    autoDismissUntil = Date.now() + AUTO_DISMISS_MS;
-    document.documentElement.dataset.eeUnlocker = 'on';
-    watchStory();
-    watchModals();
-    watchNavigation();
-    document.addEventListener('click', revealLoginControls, true);
-    unlock();
-  });
+  initSite(HOST, mount);
 })();

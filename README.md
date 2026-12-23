@@ -6,6 +6,8 @@ sobre el texto que la propia página ya ha entregado o que el medio publica en
 su versión AMP: no pide cuenta, no falsifica cookies de suscripción y no envía
 datos a ningún servidor propio.
 
+**Web y descarga directa:** https://timely-jalebi-9f1f65.netlify.app/
+
 ![Popup de la extensión](assets/captura-popup.png)
 
 ## Índice
@@ -50,7 +52,8 @@ No hace:
 
 ## Medios cubiertos
 
-Generalistas: EL ESPAÑOL, El País, El Mundo, ABC, El Confidencial, Eldiario.es,
+Generalistas: EL ESPAÑOL, Invertia, El Cultural, Metrópoli Abierta,
+Crónica Global, El País, El Mundo, ABC, El Confidencial, Eldiario.es,
 El Debate, El HuffPost, La Razón, Libertad Digital, Ok Diario, Público, The
 Objective, Vozpópuli, El Independiente, InfoLibre, CTXT, El Plural, La
 Vanguardia y El Periódico.
@@ -78,20 +81,22 @@ Store. Son unos minutos y solo hay que hacerlo una vez.
 
 - Usa Google Chrome de escritorio. En Android o iOS no se pueden cargar
   extensiones descomprimidas.
-- Descarga el archivo `dist/desbloqueo-prensa-1.7.5.zip` del proyecto.
+- Descarga el archivo `desbloqueo-prensa-1.7.6.zip` desde la [web del
+  proyecto](https://timely-jalebi-9f1f65.netlify.app/#descarga) (o desde
+  `dist/desbloqueo-prensa-1.7.6.zip` si lo empaquetas en local).
 - Elige una carpeta estable, por ejemplo `~/Documentos/desbloqueo-prensa`.
   Chrome guarda la ruta: si luego mueves o borras la carpeta, la extensión deja
   de cargarse.
 
 ### Pasos
 
-1. Descomprime el zip en esa carpeta. Debe quedar una carpeta llamada
-   `elespanol-unlocker` con `manifest.json` dentro.
+1. Descomprime el zip dentro de esa carpeta. Dentro debe quedar directamente el
+   archivo `manifest.json` junto a `src/` e `icons/`.
 2. Abre Chrome y escribe `chrome://extensions/` en la barra de direcciones.
 3. Activa el interruptor **Modo de desarrollador**, arriba a la derecha.
 4. Pulsa **Cargar descomprimida**.
-5. Selecciona la carpeta `desbloqueo-prensa`, la que contiene
-   `manifest.json`. No selecciones la carpeta superior.
+5. Selecciona esa carpeta, la que contiene `manifest.json`. No selecciones la
+   carpeta superior.
 6. La tarjeta de la extensión aparece en la lista. Pulsa el icono de pieza de
    puzzle de la barra de herramientas y fija «Desbloqueo de prensa» para tenerla
    a mano.
@@ -213,12 +218,17 @@ Cada plataforma tiene una rama independiente. Ninguna toca a las demás.
 - **El País y cabeceras con `articleBody`**: usan el JSON-LD completo, sin
   peticiones adicionales, y lo trocean en párrafos.
 - **Público**: elimina el recorte `line-clamp` y los bloques ocultos.
+- **Vozpópuli**: cancela la navegación a `/registro` que su muro de
+  consentimiento impone al lector que rechaza las cookies sin cuenta (no hay
+  muro de pago) y publica un `__tcfapi` propio que evita la guardia TCF del
+  loader.
 - **Medios abiertos**: no se toca la página; solo se mantiene el interruptor.
 
 Los cuerpos se vigilan con `MutationObserver` por si la página los vuelve a
-truncar. Los AMP se procesan con `DOMParser` y los nodos se sanean. El contador
-se escribe en una cola desde el service worker para que dos pestañas no se
-pisen.
+truncar; la navegación interna (cambiar de artículo sin recargar) se sigue con
+la Navigation API, sin sondeos. Los AMP se procesan con `DOMParser` y los nodos
+se sanean. El contador se escribe en una cola desde el service worker para que
+dos pestañas no se pisen.
 
 ## Permisos y privacidad
 
@@ -236,12 +246,14 @@ externas son las versiones AMP de los artículos, al dominio de cada medio.
 | Ruta | Cometido |
 | --- | --- |
 | `manifest.json` | Manifiesto MV3 y sitios cubiertos |
-| `src/elespanol.js` y `.css` | EL ESPAÑOL |
+| `src/common.js` y `.css` | Compartido por los medios: vigilancia del artículo, navegación interna, cargador AMP/JSON-LD, contador, saneado por lista blanca y estilos comunes |
+| `src/elespanol.js` y `.css` | EL ESPAÑOL y cabeceras del grupo |
 | `src/vocento.js` y `.css` | ABC y regionales de Vocento |
 | `src/elconfidencial.js` y `.css` | El Confidencial |
 | `src/elmundo.js` y `.css` | El Mundo, Expansión y Telva |
 | `src/elpais.js` y `.css` | El País y cabeceras con JSON-LD |
-| `src/generic.js` y `.css` | Público y medios abiertos |
+| `src/generic.js` | Público, Eldiario.es y medios abiertos |
+| `src/vozpopuli.js` y `src/vozpopuli-page.js` | Vozpópuli: muro de consentimiento y shim de página |
 | `src/background.js` | Distintivo y contador |
 | `src/popup.*` | Panel de control |
 | `tools/fixtures/` | Copias reales para las pruebas |
@@ -255,19 +267,17 @@ patrón de `matches`.
 
 ```sh
 npm install
+npm run check
 npm run setup-browser
+npm run verify-navigation
+npm run verify-security
+npm run verify-fixtures
+npm run verify-economia
+npm run verify-vozpopuli
 npm run verify
 npm run verify-vocento
 npm run verify-elmundo
 npm run verify-elconfidencial
-npm run verify-elpais
-npm run verify-economia
-npm run verify-vogue
-npm run verify-hola
-npm run verify-natgeo
-npm run verify-lavanguardia
-npm run verify-elperiodico
-npm run verify-lanuevaespana
 npm run verify-generic
 npm run verify-scroll
 npm run edge

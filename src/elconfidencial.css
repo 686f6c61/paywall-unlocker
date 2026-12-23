@@ -8,45 +8,6 @@ html[data-ee-unlocker='on'] #news-body-cc {
 
 html[data-ee-unlocker='on'] .news-body-summary,
 html[data-ee-unlocker='on'] .EC_payWallDynamic,
-html[data-ee-unlocker='on'] [class*='premiumBar'],
-[data-ee-hidden='1'] {
+html[data-ee-unlocker='on'] [class*='premiumBar'] {
   display: none !important;
-}
-
-/* Aviso efímero de desbloqueo. */
-#ee-unlocker-toast {
-  position: fixed;
-  left: 50%;
-  bottom: 24px;
-  z-index: 2147483647;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transform: translateX(-50%);
-  padding: 10px 18px;
-  border-radius: 999px;
-  background: #16121a;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 28%);
-  color: #fff;
-  font: 600 14px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
-  pointer-events: none;
-  animation: ee-toast 2.8s ease forwards;
-}
-
-#ee-unlocker-toast::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #35c759;
-}
-
-@keyframes ee-toast {
-  0% { opacity: 0; transform: translate(-50%, 8px); }
-  8%, 86% { opacity: 1; transform: translate(-50%, 0); }
-  100% { opacity: 0; transform: translate(-50%, 4px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #ee-unlocker-toast { animation: none; }
 }

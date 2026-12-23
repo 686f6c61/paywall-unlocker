@@ -109,8 +109,10 @@ const linksOf = (page, host) => page.evaluate((h) => {
 
           row.status = status;
           row.dom = dom;
-          row.pass = dom.visibleParagraphs >= 2 && dom.boxes.length === 0 &&
-            dom.unlocked === 'on' && (status === null || Boolean(status?.enabled));
+          row.pass = dom.boxes.length === 0 && (dom.unlocked === 'on' || status?.open === true) &&
+            (status === null || Boolean(status?.enabled)) &&
+            (dom.visibleParagraphs >= 2 || Number(status?.paragraphs) >= 5 ||
+              (status?.article === false && dom.visibleParagraphs >= 1));
         } catch (error) {
           row.error = error.message.slice(0, 80);
         }

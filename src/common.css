@@ -1,12 +1,15 @@
 /*
- * Refuerzos visuales de la rama genérica.
+ * Estilos compartidos por todas las ramas de la extensión:
+ * ocultación de elementos marcados y aviso efímero de desbloqueo.
  */
 
-html[data-ee-unlocker='on'] [data-ee-hidden='1'] {
+html[data-ee-unlocker='on'] [data-ee-hidden='1'],
+[data-ee-hidden='1'] {
   display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
 }
 
-/* Aviso efímero de desbloqueo. */
 #ee-unlocker-toast {
   position: fixed;
   left: 50%;

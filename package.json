@@ -1,9 +1,10 @@
 {
   "name": "desbloqueo-prensa",
-  "version": "1.7.5",
+  "version": "1.7.6",
   "private": true,
-  "description": "Extensión de Chrome que muestra los artículos completos de EL ESPAÑOL sin el muro de pago.",
+  "description": "Extensión de Chrome que muestra los artículos completos de 64 diarios españoles sin el muro de pago.",
   "scripts": {
+    "check": "node tools/check-catalog.js",
     "verify": "node tools/verify.js",
     "edge": "node tools/edge.js",
     "inspect": "node tools/inspect.js",
@@ -14,16 +15,20 @@
     "detect-elmundo": "node tools/detect-elmundo.js",
     "verify-elconfidencial": "node tools/verify-elconfidencial.js",
     "verify-generic": "node tools/verify-generic.js",
-    "verify-elpais": "node tools/verify-elpais.js",
+    "verify-fixtures": "node tools/verify-fixtures.js",
+    "verify-elpais": "node tools/verify-fixtures.js elpais",
     "verify-economia": "node tools/verify-economia.js",
     "verify-vocento": "node tools/verify-vocento.js",
-    "verify-lavanguardia": "node tools/verify-lavanguardia.js",
-    "verify-elperiodico": "node tools/verify-elperiodico.js",
-    "verify-lanuevaespana": "node tools/verify-lanuevaespana.js",
-    "verify-vogue": "node tools/verify-vogue.js",
-    "verify-hola": "node tools/verify-hola.js",
-    "verify-natgeo": "node tools/verify-natgeo.js",
-    "verify-scroll": "node tools/verify-scroll.js"
+    "verify-lavanguardia": "node tools/verify-fixtures.js lavanguardia",
+    "verify-elperiodico": "node tools/verify-fixtures.js elperiodico",
+    "verify-lanuevaespana": "node tools/verify-fixtures.js lanuevaespana",
+    "verify-vogue": "node tools/verify-fixtures.js vogue",
+    "verify-hola": "node tools/verify-fixtures.js hola",
+    "verify-natgeo": "node tools/verify-fixtures.js natgeo",
+    "verify-scroll": "node tools/verify-scroll.js",
+    "verify-navigation": "node tools/verify-navigation.js",
+    "verify-security": "node tools/verify-security.js",
+    "verify-vozpopuli": "node tools/verify-vozpopuli.js"
   },
   "devDependencies": {
     "puppeteer-core": "^23.11.1"

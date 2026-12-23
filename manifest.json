@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Desbloqueo de prensa",
   "short_name": "Desbloqueo",
-  "version": "1.7.5",
+  "version": "1.7.6",
   "minimum_chrome_version": "105",
   "description": "Muestra los artículos completos de los principales diarios españoles sin el muro de pago.",
   "author": "Anónimo",
@@ -45,9 +45,11 @@
       ],
       "js": [
         "src/scroll.js",
+        "src/common.js",
         "src/elespanol.js"
       ],
       "css": [
+        "src/common.css",
         "src/elespanol.css"
       ],
       "run_at": "document_start"
@@ -73,9 +75,11 @@
       ],
       "js": [
         "src/scroll.js",
+        "src/common.js",
         "src/vocento.js"
       ],
       "css": [
+        "src/common.css",
         "src/vocento.css"
       ],
       "run_at": "document_start"
@@ -91,9 +95,11 @@
       ],
       "js": [
         "src/scroll.js",
+        "src/common.js",
         "src/elmundo.js"
       ],
       "css": [
+        "src/common.css",
         "src/elmundo.css"
       ],
       "run_at": "document_start"
@@ -105,9 +111,11 @@
       ],
       "js": [
         "src/scroll.js",
+        "src/common.js",
         "src/elconfidencial.js"
       ],
       "css": [
+        "src/common.css",
         "src/elconfidencial.css"
       ],
       "run_at": "document_start"
@@ -130,8 +138,6 @@
         "*://*.publico.es/*",
         "*://theobjective.com/*",
         "*://*.theobjective.com/*",
-        "*://vozpopuli.com/*",
-        "*://*.vozpopuli.com/*",
         "*://marca.com/*",
         "*://*.marca.com/*",
         "*://relevo.com/*",
@@ -171,10 +177,26 @@
       ],
       "js": [
         "src/scroll.js",
+        "src/common.js",
         "src/generic.js"
       ],
       "css": [
-        "src/generic.css"
+        "src/common.css"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://vozpopuli.com/*",
+        "*://*.vozpopuli.com/*"
+      ],
+      "js": [
+        "src/scroll.js",
+        "src/common.js",
+        "src/vozpopuli.js"
+      ],
+      "css": [
+        "src/common.css"
       ],
       "run_at": "document_start"
     },
@@ -221,9 +243,11 @@
       ],
       "js": [
         "src/scroll.js",
+        "src/common.js",
         "src/elpais.js"
       ],
       "css": [
+        "src/common.css",
         "src/elpais.css"
       ],
       "run_at": "document_start"
@@ -231,5 +255,16 @@
   ],
   "host_permissions": [
     "*://amp.elmundo.es/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/vozpopuli-page.js"
+      ],
+      "matches": [
+        "*://vozpopuli.com/*",
+        "*://*.vozpopuli.com/*"
+      ]
+    }
   ]
 }

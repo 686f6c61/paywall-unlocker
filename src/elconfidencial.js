@@ -15,29 +15,14 @@
 
   if (window.top !== window) return;
 
-  const HOST = location.hostname.replace(/^www\./, '');
-  const DISABLED_KEY = 'disabledHosts';
-  const WATCH_TIMEOUT_MS = 30000;
+  const {
+    HOST, isVisible, createFrameScheduler, createReporter, initSite, watchNavigation, createArticleWatcher,
+  } = window.__eeCommon;
 
   let enabled = false;
-  let watched = null;
-  let documentObserver = null;
-  let articleObserver = null;
-  let watchTimeout = 0;
-  let pendingFrame = 0;
-  let lastHref = navKey();
-  let lastIdleHref = '';
-  let lastCountedHref = '';
   let paywallSeen = false;
 
-  function navKey() {
-    return location.pathname + location.search;
-  }
-
-  const isVisible = (el) => {
-    const style = getComputedStyle(el);
-    return style.display !== 'none' && el.getBoundingClientRect().height > 0;
-  };
+  const reporter = createReporter();
 
   const hideBoxes = () => {
     document.querySelectorAll('.EC_payWallDynamic, [class*="premiumBar"]').forEach((el) => {
@@ -51,16 +36,15 @@
 
     const full = document.getElementById('news-body-cc');
     if (!full) {
-      reportIdle();
+      reporter.idle();
       return;
     }
 
+    // La caja solo se mide mientras no se haya visto el muro: una vez visto,
+    // el estado no cambia hasta cambiar de página.
     const box = document.querySelector('.EC_payWallDynamic');
-    if (full.classList.contains('newsType__content--closed') ||
-      [...full.classList].some((name) => name.endsWith('--closed')) ||
-      (box && isVisible(box))) {
-      paywallSeen = true;
-    }
+    paywallSeen ||= [...full.classList].some((name) => name.endsWith('--closed')) ||
+      Boolean(box && isVisible(box));
 
     [...full.classList]
       .filter((name) => name.endsWith('--closed'))
@@ -75,116 +59,39 @@
     hideBoxes();
     document.documentElement.dataset.eeUnlocker = 'on';
 
-    if (paywallSeen) reportUnlock();
+    if (paywallSeen) reporter.unlocked();
   };
 
-  const scheduleUnlock = () => {
-    if (pendingFrame) return;
-    pendingFrame = requestAnimationFrame(() => {
-      pendingFrame = 0;
-      unlock();
-    });
+  const scheduleUnlock = createFrameScheduler(unlock);
+
+  // Vigila el contenedor del artículo: puede aparecer tarde y el sitio puede
+  // volver a cerrar el cuerpo.
+  const watcher = createArticleWatcher({
+    findTarget: () => document.querySelector('.articleContainer'),
+    observe: {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['class'],
+    },
+    onMutate: scheduleUnlock,
+    onDetach: () => navigate(),
+  });
+
+  /** Navegación interna o sustitución del artículo. */
+  const navigate = () => {
+    paywallSeen = false;
+    reporter.reset();
+    watcher.seek();
+    unlock();
   };
 
-  const stopWatching = () => {
-    articleObserver?.disconnect();
-    articleObserver = null;
-    clearTimeout(watchTimeout);
-    watchTimeout = 0;
-  };
-
-  /** Vigila el contenedor del artículo. */
-  const watchArticle = () => {
-    const container = document.querySelector('.articleContainer');
-    if (container && container === watched) return;
-
-    if (container) {
-      stopWatching();
-      documentObserver?.disconnect();
-      documentObserver = null;
-      watched = container;
-      articleObserver = new MutationObserver(scheduleUnlock);
-      articleObserver.observe(container, {
-        subtree: true,
-        childList: true,
-        attributes: true,
-        attributeFilter: ['class'],
-      });
-      scheduleUnlock();
-      return;
-    }
-
-    if (!documentObserver) {
-      const observer = new MutationObserver(scheduleUnlock);
-      documentObserver = observer;
-      observer.observe(document.documentElement, { childList: true, subtree: true });
-      watchTimeout = window.setTimeout(() => {
-        if (documentObserver !== observer) return;
-        observer.disconnect();
-        documentObserver = null;
-      }, WATCH_TIMEOUT_MS);
-    }
-  };
-
-  const watchNavigation = () => {
-    window.setInterval(() => {
-      const current = navKey();
-      const detached = watched !== null && !watched.isConnected;
-      if (current === lastHref && !detached) {
-        if (!watched && !documentObserver) watchArticle();
-        return;
-      }
-
-      lastHref = current;
-      stopWatching();
-      documentObserver?.disconnect();
-      documentObserver = null;
-      watched = null;
-      paywallSeen = false;
-      lastIdleHref = '';
-      lastCountedHref = '';
-      watchArticle();
-      unlock();
-    }, 1000);
-  };
-
-  const showToast = () => {
-    if (document.visibilityState !== 'visible' || document.getElementById('ee-unlocker-toast')) return;
-
-    const toast = document.createElement('div');
-    toast.id = 'ee-unlocker-toast';
-    toast.setAttribute('role', 'status');
-    toast.textContent = 'Artículo desbloqueado';
-    document.body.appendChild(toast);
-    window.setTimeout(() => toast.remove(), 2800);
-  };
-
-  const reportIdle = () => {
-    if (lastIdleHref === navKey()) return;
-    lastIdleHref = navKey();
-    chrome.runtime.sendMessage({ type: 'idle' }).catch(() => {});
-  };
-
-  const reportUnlock = async () => {
-    const key = navKey();
-    if (!paywallSeen || lastCountedHref === key) return;
-    lastCountedHref = key;
-
-    try {
-      await chrome.runtime.sendMessage({
-        type: 'unlocked',
-        host: HOST,
-        url: location.href.split('#')[0],
-      });
-      showToast();
-    } catch {
-      lastCountedHref = '';
-    }
-  };
-
+  /** Arranca la vigilancia; se llama una vez se sabe que el sitio está activado. */
   const mount = () => {
+    enabled = true;
     document.documentElement.dataset.eeUnlocker = 'on';
-    watchArticle();
+
+    watcher.seek();
     unlock();
 
     if (document.readyState === 'loading') {
@@ -195,22 +102,7 @@
     }
     window.addEventListener('load', scheduleUnlock);
     window.addEventListener('pageshow', scheduleUnlock);
-    watchNavigation();
-  };
-
-  const start = async () => {
-    const stored = await chrome.storage.local.get(DISABLED_KEY);
-    const disabled = Array.isArray(stored[DISABLED_KEY]) ? stored[DISABLED_KEY] : [];
-    if (disabled.includes(HOST)) return;
-
-    enabled = true;
-    mount();
-
-    try {
-      await chrome.runtime.sendMessage({ type: 'active', host: HOST });
-    } catch {
-      /* Sin service worker no hay distintivo. */
-    }
+    watchNavigation(navigate);
   };
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -225,8 +117,5 @@
     });
   });
 
-  start().catch(() => {
-    enabled = true;
-    mount();
-  });
+  initSite(HOST, mount);
 })();

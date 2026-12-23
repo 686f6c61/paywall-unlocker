@@ -12,9 +12,11 @@
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message?.type !== 'reloadKeepScroll') return;
+    if (window.top !== window) return;
 
     try {
-      sessionStorage.setItem(KEY, String(Math.round(window.scrollY)));
+      const value = Math.round(window.scrollY);
+      if (Number.isFinite(value) && value >= 0) sessionStorage.setItem(KEY, String(value));
     } catch {
       /* Sin almacenamiento se recarga igualmente. */
     }
@@ -28,7 +30,9 @@
   } catch {
     saved = NaN;
   }
-  if (!Number.isFinite(saved) || saved <= 0) return;
+  // Solo se aceptan posiciones razonables: un valor manipulado desde el
+  // documento (p. ej. `1e21`) desbordaría el scroll.
+  if (!Number.isFinite(saved) || saved <= 0 || saved > 1e7) return;
 
   try {
     sessionStorage.removeItem(KEY);

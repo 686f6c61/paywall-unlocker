@@ -1,24 +1,22 @@
 /**
- * Desbloqueo del muro de pago de El País.
+ * Desbloqueo del muro de pago de El País y cabeceras con `articleBody` en JSON-LD.
  *
- * El País publica el `articleBody` completo en el JSON-LD de la propia página
- * aunque el cliente tape el cuerpo con su script de paywall. La extensión usa
- * ese texto como fuente, sin peticiones adicionales: si el cuerpo visible es
- * más corto que el JSON-LD, lo repone troceado en párrafos.
- *
- * También retira las clases y alturas de bloqueo del contenedor y oculta las
- * cajas de suscripción. Los nodos se crean con `textContent`, sin inyectar
- * HTML del medio.
+ * Publican el `articleBody` completo en el JSON-LD de la propia página aunque
+ * el cliente tape el cuerpo con su script de paywall. La extensión usa ese
+ * texto como fuente, sin peticiones adicionales: si el cuerpo visible es más
+ * corto que el JSON-LD, lo repone troceado en párrafos con `textContent`.
  */
 (() => {
   'use strict';
 
   if (window.top !== window) return;
 
-  const HOST = location.hostname.replace(/^www\./, '');
-  const DISABLED_KEY = 'disabledHosts';
-  const WATCH_TIMEOUT_MS = 30000;
-  /** Selector del cuerpo por host (El País y As comparten plataforma). */
+  const {
+    HOST, isVisible, createFrameScheduler, createReporter, initSite, watchNavigation,
+    createArticleWatcher, jsonLdBody, jsonLdToParagraphTexts,
+  } = window.__eeCommon;
+
+  /** Selector estricto del cuerpo por host (sin caer a `<article>` ni `<main>`). */
   const RULES = {
     'elpais.com': '[data-dtm-region="articulo_cuerpo"]',
     'as.com': '[data-dtm-region="articulo_cuerpo"]',
@@ -44,84 +42,25 @@
     .find(([host]) => HOST === host || HOST.endsWith(`.${host}`))?.[1];
   if (!RULE) return;
 
-  /** Contenedor del cuerpo: el del host o, si no existe, el artículo. */
-  const bodyOf = () => document.querySelector(RULE) ||
-    document.querySelector('article') || document.querySelector('main');
+  const bodyOf = () => document.querySelector(RULE);
 
   let enabled = false;
-  let observedBody = null;
-  let documentObserver = null;
-  let bodyObserver = null;
-  let watchTimeout = 0;
-  let pendingFrame = 0;
-  let lastHref = navKey();
-  let lastIdleHref = '';
-  let lastCountedHref = '';
   let paywallSeen = false;
   let restored = false;
+  let cachedScriptCount = -1;
+  let cachedTexts = [];
+  let cachedLength = 0;
 
-  function navKey() {
-    return location.pathname + location.search;
-  }
+  const reporter = createReporter();
 
-  const isVisible = (el) => {
-    const style = getComputedStyle(el);
-    return style.display !== 'none' && el.getBoundingClientRect().height > 0;
-  };
-
-  /** Extrae el `articleBody` del JSON-LD. */
-  const jsonLdBody = () => {
-    let best = '';
-    for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
-      let data;
-      try {
-        data = JSON.parse(script.textContent);
-      } catch {
-        continue;
-      }
-      const items = Array.isArray(data) ? data : [data, ...(data['@graph'] || [])];
-      for (const item of items) {
-        if (typeof item?.articleBody === 'string' && item.articleBody.length > best.length) {
-          best = item.articleBody;
-        }
-      }
-    }
-    return best;
-  };
-
-  /**
-   * Trocea el texto en párrafos.
-   *
-   * El `articleBody` llega sin saltos de línea, así que se agrupan frases en
-   * bloques de tamaño legible.
-   * @param {string} raw
-   * @returns {string[]}
-   */
-  const toParagraphs = (raw) => {
-    const holder = document.createElement('template');
-    holder.innerHTML = raw;
-    const text = (holder.content.textContent || '').replace(/\s+/g, ' ').trim();
-    if (!text) return [];
-
-    const rawParts = text.split(/\n{2,}/).filter(Boolean);
-    const parts = rawParts.flatMap((part) => {
-      if (part.length <= 1200) return [part];
-      const sentences = part.split(/(?<=[.!?…])\s+(?=[A-ZÁÉÍÓÚÑ¿¡«"(])/);
-      const chunks = [];
-      let current = '';
-      for (const sentence of sentences) {
-        if (current && current.length + sentence.length > 700) {
-          chunks.push(current);
-          current = sentence;
-        } else {
-          current = current ? `${current} ${sentence}` : sentence;
-        }
-      }
-      if (current) chunks.push(current);
-      return chunks;
-    });
-
-    return parts.map((part) => part.trim()).filter(Boolean);
+  /** Lee y cachea los párrafos del JSON-LD mientras no cambie el número de scripts. */
+  const getJsonLdTexts = () => {
+    const count = document.querySelectorAll('script[type="application/ld+json"]').length;
+    if (count === cachedScriptCount) return cachedTexts;
+    cachedScriptCount = count;
+    cachedTexts = jsonLdToParagraphTexts(jsonLdBody());
+    cachedLength = cachedTexts.reduce((sum, text) => sum + text.length, 0);
+    return cachedTexts;
   };
 
   /**
@@ -130,21 +69,19 @@
    * @returns {boolean}
    */
   const restoreBody = (body) => {
-    const parts = toParagraphs(jsonLdBody());
-    if (!parts.length) return false;
+    const texts = getJsonLdTexts();
+    if (!texts.length) return false;
 
     const currentLength = [...body.querySelectorAll('p')]
       .reduce((sum, p) => sum + p.textContent.length, 0);
-    const incomingLength = parts.reduce((sum, part) => sum + part.length, 0);
-    if (incomingLength <= currentLength * 1.1) return false;
+    if (cachedLength <= currentLength * 1.1) return false;
 
-    const fragment = document.createDocumentFragment();
-    for (const part of parts) {
+    const parts = texts.map((chunk) => {
       const p = document.createElement('p');
-      p.textContent = part;
-      fragment.appendChild(p);
-    }
-    body.replaceChildren(fragment);
+      p.textContent = chunk;
+      return p;
+    });
+    body.replaceChildren(...parts);
     return true;
   };
 
@@ -153,7 +90,7 @@
 
     const body = bodyOf();
     if (!body) {
-      reportIdle();
+      reporter.idle();
       return;
     }
 
@@ -162,29 +99,25 @@
     const classes = [...body.classList];
     if (classes.some((name) => name.includes('paywall'))) paywallSeen = true;
     classes.filter((name) => name.includes('paywall')).forEach((name) => body.classList.remove(name));
-    if (body.style.maxHeight) {
+    if (body.style.maxHeight && body.style.maxHeight !== 'none') {
       body.style.maxHeight = 'none';
       paywallSeen = true;
     }
     body.removeAttribute('hidden');
 
-    document.querySelectorAll('[class*="paywall"], [id*="paywall"], [data-paywall]')
-      .forEach((box) => {
-        if (box === body || box.contains(body)) return;
-        if (isVisible(box)) paywallSeen = true;
-        box.setAttribute('data-ee-hidden', '1');
-      });
-
-    // Ofertas de Piano dentro del cuerpo (El Periódico y cabeceras del grupo):
-    // el iframe y su envoltorio vacío. Se acota al cuerpo para no tocar el login.
-    body.querySelectorAll(
+    const boxes = [...document.querySelectorAll('[class*="paywall"], [id*="paywall"], [data-paywall]')]
+      .filter((box) => box !== body && !box.contains(body));
+    const offers = [...body.querySelectorAll(
       '.tp-container-inner, [class*="tp-container"], .subscribeHideForDisplay'
-    ).forEach((box) => {
-      if (isVisible(box)) paywallSeen = true;
+    )];
+    paywallSeen ||= [...boxes, ...offers]
+      .some((box) => !box.hasAttribute('data-ee-hidden') && isVisible(box));
+
+    boxes.forEach((box) => box.setAttribute('data-ee-hidden', '1'));
+    offers.forEach((box) => {
       box.setAttribute('data-ee-hidden', '1');
       const wrapper = box.parentElement;
-      if (wrapper && wrapper !== body && !wrapper.className &&
-        wrapper.children.length <= 1) {
+      if (wrapper && wrapper !== body && !wrapper.className && wrapper.children.length <= 1) {
         wrapper.setAttribute('data-ee-hidden', '1');
       }
     });
@@ -196,142 +129,49 @@
       document.documentElement.dataset.eeJson = '1';
     }
 
-    if (paywallSeen) reportUnlock();
+    if (paywallSeen) reporter.unlocked();
   };
 
-  const scheduleUnlock = () => {
-    if (pendingFrame) return;
-    pendingFrame = requestAnimationFrame(() => {
-      pendingFrame = 0;
-      unlock();
-    });
+  const scheduleUnlock = createFrameScheduler(unlock);
+
+  const watcher = createArticleWatcher({
+    findTarget: bodyOf,
+    observe: {
+      childList: true,
+      attributes: true,
+      attributeFilter: ['class', 'style', 'hidden'],
+    },
+    onMutate: scheduleUnlock,
+    onDetach: () => navigate(),
+  });
+
+  /** Navegación interna o sustitución del artículo. */
+  const navigate = () => {
+    paywallSeen = false;
+    restored = false;
+    cachedScriptCount = -1;
+    cachedTexts = [];
+    cachedLength = 0;
+    delete document.documentElement.dataset.eeJson;
+    reporter.reset();
+    watcher.seek();
+    unlock();
   };
 
-  const stopWatching = () => {
-    bodyObserver?.disconnect();
-    bodyObserver = null;
-    clearTimeout(watchTimeout);
-    watchTimeout = 0;
-  };
-
-  const watchBody = () => {
-    const body = bodyOf();
-    if (body && body === observedBody) return;
-
-    if (body) {
-      stopWatching();
-      documentObserver?.disconnect();
-      documentObserver = null;
-      observedBody = body;
-      bodyObserver = new MutationObserver(scheduleUnlock);
-      bodyObserver.observe(body, {
-        childList: true,
-        attributes: true,
-        attributeFilter: ['class', 'style', 'hidden'],
-      });
-      scheduleUnlock();
-      return;
-    }
-
-    if (!documentObserver) {
-      const observer = new MutationObserver(scheduleUnlock);
-      documentObserver = observer;
-      observer.observe(document.documentElement, { childList: true, subtree: true });
-      watchTimeout = window.setTimeout(() => {
-        if (documentObserver !== observer) return;
-        observer.disconnect();
-        documentObserver = null;
-      }, WATCH_TIMEOUT_MS);
-    }
-  };
-
-  const watchNavigation = () => {
-    window.setInterval(() => {
-      const current = navKey();
-      const detached = observedBody !== null && !observedBody.isConnected;
-      if (current === lastHref && !detached) {
-        if (!observedBody && !documentObserver) watchBody();
-        return;
-      }
-
-      lastHref = current;
-      stopWatching();
-      documentObserver?.disconnect();
-      documentObserver = null;
-      observedBody = null;
-      paywallSeen = false;
-      restored = false;
-      lastIdleHref = '';
-      lastCountedHref = '';
-      delete document.documentElement.dataset.eeJson;
-      watchBody();
-      unlock();
-    }, 1000);
-  };
-
-  const showToast = () => {
-    if (document.visibilityState !== 'visible' || document.getElementById('ee-unlocker-toast')) return;
-
-    const toast = document.createElement('div');
-    toast.id = 'ee-unlocker-toast';
-    toast.setAttribute('role', 'status');
-    toast.textContent = 'Artículo desbloqueado';
-    document.body.appendChild(toast);
-    window.setTimeout(() => toast.remove(), 2800);
-  };
-
-  const reportIdle = () => {
-    if (lastIdleHref === navKey()) return;
-    lastIdleHref = navKey();
-    chrome.runtime.sendMessage({ type: 'idle' }).catch(() => {});
-  };
-
-  const reportUnlock = async () => {
-    const key = navKey();
-    if (!paywallSeen || lastCountedHref === key) return;
-    lastCountedHref = key;
-
-    try {
-      await chrome.runtime.sendMessage({
-        type: 'unlocked',
-        host: HOST,
-        url: location.href.split('#')[0],
-      });
-      showToast();
-    } catch {
-      lastCountedHref = '';
-    }
-  };
-
+  /** Arranca la vigilancia; se llama una vez se sabe que el sitio está activado. */
   const mount = () => {
+    enabled = true;
     document.documentElement.dataset.eeUnlocker = 'on';
-    watchBody();
+
+    watcher.seek();
     unlock();
 
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => {
-        unlock();
-        scheduleUnlock();
-      }, { once: true });
+      document.addEventListener('DOMContentLoaded', scheduleUnlock, { once: true });
     }
     window.addEventListener('load', scheduleUnlock);
     window.addEventListener('pageshow', scheduleUnlock);
-    watchNavigation();
-  };
-
-  const start = async () => {
-    const stored = await chrome.storage.local.get(DISABLED_KEY);
-    const disabled = Array.isArray(stored[DISABLED_KEY]) ? stored[DISABLED_KEY] : [];
-    if (disabled.includes(HOST)) return;
-
-    enabled = true;
-    mount();
-
-    try {
-      await chrome.runtime.sendMessage({ type: 'active', host: HOST });
-    } catch {
-      /* Sin service worker no hay distintivo. */
-    }
+    watchNavigation(navigate);
   };
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -342,13 +182,10 @@
       host: HOST,
       article: Boolean(body),
       paywall: paywallSeen,
-      source: paywallSeen ? 'json' : null,
+      source: document.documentElement.dataset.eeJson ? 'json' : (paywallSeen ? 'dom' : null),
       paragraphs: body ? body.querySelectorAll('p').length : 0,
     });
   });
 
-  start().catch(() => {
-    enabled = true;
-    mount();
-  });
+  initSite(HOST, mount);
 })();

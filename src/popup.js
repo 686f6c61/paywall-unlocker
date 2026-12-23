@@ -9,6 +9,11 @@
 const DISABLED_KEY = 'disabledHosts';
 const TOTAL_KEY = 'unlockedCount';
 const TODAY_KEY = 'unlockedToday';
+const DAY_KEY = 'unlockedDay';
+
+/** Fecha local en formato AAAA-MM-DD, el mismo que guarda el service worker. */
+const localDay = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 /** Catálogo local. `s`: wall (con muro) u open (abierto comprobado). */
 const MEDIA = [
@@ -24,7 +29,7 @@ const MEDIA = [
   { n: 'Ok Diario', h: 'okdiario.com', g: 'Generalistas', s: 'open' },
   { n: 'Público', h: 'publico.es', g: 'Generalistas', s: 'wall' },
   { n: 'The Objective', h: 'theobjective.com', g: 'Generalistas', s: 'open' },
-  { n: 'Vozpópuli', h: 'vozpopuli.com', g: 'Generalistas', s: 'open' },
+  { n: 'Vozpópuli', h: 'vozpopuli.com', g: 'Generalistas', s: 'wall' },
   { n: 'El Independiente', h: 'elindependiente.com', g: 'Generalistas', s: 'open' },
   { n: 'InfoLibre', h: 'infolibre.es', g: 'Generalistas', s: 'open' },
   { n: 'CTXT', h: 'ctxt.es', g: 'Generalistas', s: 'open' },
@@ -104,13 +109,24 @@ const undoText = el('undoText');
 let tab = null;
 let host = '';
 let media = null;
-let lastToggle = null;
 let undoTimer = 0;
 let liveStatus = null;
 
 const normalize = (value) => (value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-const findMedia = (current) => MEDIA.find((m) => current === m.h || current.endsWith(`.${m.h}`)) || null;
+/** Ordenado del dominio más específico al más general (`cincodias.elpais.com` antes que `elpais.com`). */
+const MEDIA_BY_SPECIFICITY = [...MEDIA].sort((a, b) => b.h.length - a.h.length);
+
+const findMedia = (current) =>
+  MEDIA_BY_SPECIFICITY.find((m) => current === m.h || current.endsWith(`.${m.h}`)) || null;
+
+/** Comprueba si el medio activo está desactivado sin mezclar submedios independientes. */
+const isMediaDisabled = (current, currentMedia, disabled) =>
+  Boolean(currentMedia) && disabled.some((entry) =>
+    typeof entry === 'string' &&
+    (current === entry || current.endsWith(`.${entry}`)) &&
+    findMedia(entry)?.h === currentMedia.h
+  );
 
 /** Pinta el estado y su tono. */
 const paint = (kind, text, detail = '') => {
@@ -123,9 +139,20 @@ const paint = (kind, text, detail = '') => {
   detailEl.hidden = !detail;
 };
 
-/** Pinta el estado a partir de lo que responde el content script. */
-const paintStatus = (status) => {
-  if (!status?.enabled) {
+/**
+ * Pinta el estado a partir de lo que responde el content script.
+ * El objeto llega de la pestaña, así que se coacciona y se sanea cada campo
+ * (solo se usan como texto o como booleanos, nunca como HTML).
+ * @param {unknown} raw
+ */
+const paintStatus = (raw) => {
+  const status = raw && typeof raw === 'object' ? raw : {};
+  if (status.enabled === false) {
+    paint('off', 'Desactivado');
+    return;
+  }
+  const enabled = status.enabled === true;
+  if (!enabled) {
     paint('off', 'Desactivado');
     return;
   }
@@ -133,9 +160,16 @@ const paintStatus = (status) => {
     paint('noarticle', 'Sin artículo', 'Abre una noticia para desbloquearla.');
     return;
   }
+  if (status.open === true) {
+    paint('nowall', 'Sin muro', 'Este medio publica en abierto; la extensión no interviene.');
+    return;
+  }
   if (status.paywall === true) {
-    const source = SOURCE_LABEL[status.source] ? ` · ${SOURCE_LABEL[status.source]}` : '';
-    const count = Number(status.paragraphs) > 0 ? ` · ${status.paragraphs} párrafos` : '';
+    const source = Object.prototype.hasOwnProperty.call(SOURCE_LABEL, status.source)
+      ? ` · ${SOURCE_LABEL[status.source]}`
+      : '';
+    const paragraphs = Number(status.paragraphs);
+    const count = Number.isInteger(paragraphs) && paragraphs > 0 ? ` · ${paragraphs} párrafos` : '';
     paint('unlocked', 'Desbloqueado', `Contenido restituido${source}${count}`);
     return;
   }
@@ -146,8 +180,11 @@ const paintStatus = (status) => {
   paint('reload', 'Recarga para aplicar');
 };
 
-/** Carga el estado del sitio y del contador. */
-const load = async () => {
+/**
+ * Carga el estado del sitio y del contador.
+ * @param {{ keepFocus?: boolean }} [options]
+ */
+const load = async ({ keepFocus = false } = {}) => {
   const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
   tab = active;
 
@@ -161,9 +198,11 @@ const load = async () => {
   hostEl.textContent = host || 'Sin conexión';
   siteEl.textContent = media?.n || (host ? 'Sitio no cubierto' : 'Sin conexión');
 
-  const stored = await chrome.storage.local.get([DISABLED_KEY, TOTAL_KEY, TODAY_KEY]);
+  const stored = await chrome.storage.local.get([DISABLED_KEY, TOTAL_KEY, TODAY_KEY, DAY_KEY]);
   const disabled = Array.isArray(stored[DISABLED_KEY]) ? stored[DISABLED_KEY] : [];
-  todayEl.textContent = String(Number(stored[TODAY_KEY]) || 0);
+  // El contador de hoy solo vale si el día guardado es el actual.
+  const isToday = stored[DAY_KEY] === localDay();
+  todayEl.textContent = String((isToday && Number(stored[TODAY_KEY])) || 0);
   totalEl.textContent = String(Number(stored[TOTAL_KEY]) || 0);
 
   switchRow.hidden = !media;
@@ -175,25 +214,76 @@ const load = async () => {
     return;
   }
 
-  toggle.checked = !disabled.includes(host);
+  toggle.checked = !isMediaDisabled(host, media, disabled);
   paint('checking', 'Comprobando…');
 
   try {
-    liveStatus = await chrome.tabs.sendMessage(tab.id, { type: 'status' });
+    // Solo se consulta el content script de la pestaña activa y del marco
+    // superior: un iframe incrustado no debe responder por el medio.
+    liveStatus = await chrome.tabs.sendMessage(tab.id, { type: 'status' }, { frameId: 0 });
   } catch {
     liveStatus = null;
   }
 
-  if (liveStatus) {
+  if (liveStatus && typeof liveStatus === 'object') {
     paintStatus(liveStatus);
     if (liveStatus.enabled === false) toggle.checked = false;
   } else {
     paint('reload', 'Recarga para aplicar', 'La extensión aún no está activa en esta pestaña.');
   }
 
-  if (toggle.checked) toggle.focus();
-  else reload.focus();
+  if (!keepFocus && undo.hidden) {
+    if (toggle.checked) toggle.focus();
+    else reload.focus();
+  }
 };
+
+/**
+ * URL para el informe de incidencia sin parámetros de seguimiento (pueden
+ * contener correos o identificadores personales: el informe se comparte tal cual).
+ * @param {string} raw
+ * @returns {string}
+ */
+const sanitizedUrl = (raw) => {
+  try {
+    const parsed = new URL(raw);
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    return raw.split(/[?#]/)[0];
+  }
+};
+
+/** Espera a que la pestaña termine de recargar (con respaldo para entornos sin evento). */
+const waitForTabReload = (tabId) => new Promise((resolve) => {
+  const onUpdated = chrome.tabs?.onUpdated;
+  if (!onUpdated?.addListener) {
+    window.setTimeout(resolve, 900);
+    return;
+  }
+  let sawLoading = false;
+  let fallbackTimer = 0;
+  let maxTimer = 0;
+  const finish = () => {
+    clearTimeout(fallbackTimer);
+    clearTimeout(maxTimer);
+    onUpdated.removeListener(listener);
+    window.setTimeout(resolve, 150);
+  };
+  const listener = (updatedId, changeInfo) => {
+    if (updatedId !== tabId) return;
+    if (changeInfo.status === 'loading') {
+      sawLoading = true;
+      clearTimeout(fallbackTimer);
+    } else if (changeInfo.status === 'complete' && sawLoading) {
+      finish();
+    }
+  };
+  onUpdated.addListener(listener);
+  fallbackTimer = window.setTimeout(() => {
+    if (!sawLoading) finish();
+  }, 850);
+  maxTimer = window.setTimeout(finish, 4000);
+});
 
 /**
  * Recarga conservando la posición de scroll.
@@ -203,20 +293,20 @@ const doReload = async (close = false) => {
   if (tab?.id === undefined) return;
   reload.disabled = true;
   reload.textContent = 'Recargando…';
+  const reloaded = close ? null : waitForTabReload(tab.id);
   try {
-    await chrome.tabs.sendMessage(tab.id, { type: 'reloadKeepScroll' });
+    await chrome.tabs.sendMessage(tab.id, { type: 'reloadKeepScroll' }, { frameId: 0 });
   } catch {
-    await chrome.tabs.reload(tab.id);
+    await chrome.tabs.reload(tab.id).catch(() => {});
   }
   if (close) {
     window.setTimeout(() => window.close(), 700);
     return;
   }
-  window.setTimeout(async () => {
-    reload.disabled = false;
-    reload.textContent = 'Recargar';
-    await load();
-  }, 1000);
+  await reloaded;
+  reload.disabled = false;
+  reload.textContent = 'Recargar';
+  await load({ keepFocus: true });
 };
 
 /** Muestra la barra de deshacer. */
@@ -235,26 +325,40 @@ const showUndo = (text, action) => {
 
 toggle.addEventListener('change', async () => {
   if (!media) return;
+  const targetMedia = media;
+  const targetHost = targetMedia.h;
   toggle.disabled = true;
   try {
     const stored = await chrome.storage.local.get(DISABLED_KEY);
-    const disabled = new Set(Array.isArray(stored[DISABLED_KEY]) ? stored[DISABLED_KEY] : []);
+    const currentList = Array.isArray(stored[DISABLED_KEY])
+      ? stored[DISABLED_KEY].filter((entry) => typeof entry === 'string')
+      : [];
     const enabledNow = toggle.checked;
-    if (enabledNow) disabled.delete(host);
-    else disabled.add(host);
-    await chrome.storage.local.set({ [DISABLED_KEY]: [...disabled] });
+    const next = currentList.filter((entry) => findMedia(entry)?.h !== targetHost && entry !== host);
+    if (!enabledNow) next.push(targetHost);
+    await chrome.storage.local.set({ [DISABLED_KEY]: [...new Set(next)].slice(0, 100) });
 
-    lastToggle = { enabled: enabledNow };
     if (!enabledNow) {
-      showUndo(`Desactivado en ${media.n}`, async () => {
-        const again = new Set((await chrome.storage.local.get(DISABLED_KEY))[DISABLED_KEY] || []);
-        again.delete(host);
-        await chrome.storage.local.set({ [DISABLED_KEY]: [...again] });
+      showUndo(`Desactivado en ${targetMedia.n}`, async () => {
+        const storedAgain = await chrome.storage.local.get(DISABLED_KEY);
+        const againList = Array.isArray(storedAgain[DISABLED_KEY]) ? storedAgain[DISABLED_KEY] : [];
+        const cleaned = againList.filter((entry) =>
+          typeof entry === 'string' && findMedia(entry)?.h !== targetHost && entry !== host);
+        await chrome.storage.local.set({ [DISABLED_KEY]: [...new Set(cleaned)] });
         toggle.checked = true;
       });
+    } else {
+      clearTimeout(undoTimer);
+      undo.hidden = true;
     }
     paint('checking', enabledNow ? 'Aplicando…' : 'Desactivando…');
     await doReload(false);
+  } catch {
+    // Un fallo de almacenamiento o de recarga no debe dejar el interruptor
+    // colgado en estado «desactivado» ni prometer un cambio que no se aplicó.
+    toggle.checked = !toggle.checked;
+    paint('reload', 'Recarga para aplicar');
+    await load({ keepFocus: true }).catch(() => {});
   } finally {
     toggle.disabled = false;
   }
@@ -265,10 +369,17 @@ reload.addEventListener('click', () => doReload(true));
 el('reset').addEventListener('click', () => { el('resetConfirm').hidden = false; });
 el('resetNo').addEventListener('click', () => { el('resetConfirm').hidden = true; });
 el('resetYes').addEventListener('click', async () => {
-  await chrome.runtime.sendMessage({ type: 'resetCount' });
-  todayEl.textContent = '0';
-  totalEl.textContent = '0';
-  el('resetConfirm').hidden = true;
+  el('resetYes').disabled = true;
+  try {
+    const reply = await chrome.runtime.sendMessage({ type: 'resetCount' }).catch(() => null);
+    if (reply?.ok) {
+      todayEl.textContent = '0';
+      totalEl.textContent = '0';
+    }
+    el('resetConfirm').hidden = true;
+  } finally {
+    el('resetYes').disabled = false;
+  }
 });
 
 /** Abre la vista de medios. */
@@ -353,10 +464,10 @@ el('howto').addEventListener('click', showHow);
 el('backHow').addEventListener('click', showMain);
 
 el('copyReport').addEventListener('click', async () => {
-  const report = [
+    const report = [
     'Desbloqueo de prensa',
     `Versión: ${chrome.runtime.getManifest().version}`,
-    `URL: ${tab?.url || 'desconocida'}`,
+    `URL: ${tab?.url ? sanitizedUrl(tab.url) : 'desconocida'}`,
     `Host: ${host || 'desconocido'}`,
     `Estado: ${stateEl.textContent} ${detailEl.textContent}`.trim(),
     `Depuración: ${navigator.userAgent}`,

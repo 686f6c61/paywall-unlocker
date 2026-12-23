@@ -4,27 +4,18 @@
  * El Debate publica gratis (`isAccessibleForFree: true`) y Eldiario alterna el
  * cuerpo con clases de cierre sobre `.c-content`; en ambos casos el texto
  * completo está en el HTML. Este script se parametriza por host: si no hay
- * regla de contenido, solo mantiene el interruptor y no toca nada.
- *
- * Las reglas son deliberadamente estrechas: una clase de cierre en el
- * contenedor, un `hidden` y cajas de suscripción. Nunca se reescribe el cuerpo
- * ni se hacen peticiones.
+ * regla de contenido (`content: null`), solo mantiene el interruptor para el
+ * popup y no modifica el DOM ni registra observadores.
  */
 (() => {
   'use strict';
 
   if (window.top !== window) return;
 
-  const HOST = location.hostname.replace(/^www\./, '');
-  const DISABLED_KEY = 'disabledHosts';
-  const WATCH_TIMEOUT_MS = 30000;
+  const {
+    HOST, isVisible, createFrameScheduler, createReporter, initSite, watchNavigation, createArticleWatcher,
+  } = window.__eeCommon;
 
-  /**
-   * Reglas por host.
-   * - `content`: selector del contenedor del artículo (null si es gratis).
-   * - `closedClasses`: fragmentos de clase que cierran el contenido.
-   * - `boxes`: selectores de cajas de suscripción.
-   */
   const RULES = {
     'eldebate.com': { content: null },
     'huffingtonpost.es': { content: null },
@@ -32,7 +23,6 @@
     'libertaddigital.com': { content: null },
     'okdiario.com': { content: null },
     'theobjective.com': { content: null },
-    'vozpopuli.com': { content: null },
     'marca.com': { content: null },
     'relevo.com': { content: null },
     'semana.es': { content: null },
@@ -68,188 +58,74 @@
   if (!RULE) return;
 
   let enabled = false;
-  let observedRoot = null;
-  let documentObserver = null;
-  let rootObserver = null;
-  let watchTimeout = 0;
-  let pendingFrame = 0;
-  let lastHref = navKey();
-  let lastIdleHref = '';
-  let lastCountedHref = '';
   let paywallSeen = false;
 
-  function navKey() {
-    return location.pathname + location.search;
-  }
-
-  const isVisible = (el) => {
-    const style = getComputedStyle(el);
-    return style.display !== 'none' && el.getBoundingClientRect().height > 0;
-  };
+  const reporter = createReporter();
 
   /** Quita el cierre del contenedor y oculta las cajas de suscripción. */
   const unlock = () => {
-    if (!enabled || !document.body) return;
-
-    document.documentElement.dataset.eeUnlocker = 'on';
-
-    if (!RULE.content) return;
+    if (!enabled || !RULE.content || !document.body) return;
 
     const root = document.querySelector(RULE.content);
     if (!root) {
-      reportIdle();
+      reporter.idle();
       return;
     }
+
+    document.documentElement.dataset.eeUnlocker = 'on';
 
     const closing = [...root.classList]
       .filter((name) => RULE.closedClasses.some((fragment) => name.includes(fragment)));
-    if (closing.length || root.hidden) paywallSeen = true;
+    const hadMaxHeight = Boolean(root.style.maxHeight && root.style.maxHeight !== 'none');
+    paywallSeen ||= closing.length > 0 || root.hidden || hadMaxHeight;
 
     closing.forEach((name) => root.classList.remove(name));
     root.removeAttribute('hidden');
-    if (root.style.maxHeight) root.style.maxHeight = 'none';
+    if (hadMaxHeight) root.style.maxHeight = 'none';
 
-    document.querySelectorAll(RULE.boxes).forEach((box) => {
-      if (box === root || box.contains(root)) return;
-      if (isVisible(box)) paywallSeen = true;
-      box.setAttribute('data-ee-hidden', '1');
-    });
+    const boxes = [...document.querySelectorAll(RULE.boxes)]
+      .filter((box) => box !== root && !box.contains(root));
+    paywallSeen ||= boxes.some((box) => !box.hasAttribute('data-ee-hidden') && isVisible(box));
+    boxes.forEach((box) => box.setAttribute('data-ee-hidden', '1'));
 
-    if (paywallSeen) reportUnlock();
+    if (paywallSeen) reporter.unlocked();
   };
 
-  const scheduleUnlock = () => {
-    if (pendingFrame) return;
-    pendingFrame = requestAnimationFrame(() => {
-      pendingFrame = 0;
-      unlock();
-    });
+  const scheduleUnlock = createFrameScheduler(unlock);
+
+  const watcher = RULE.content ? createArticleWatcher({
+    findTarget: () => document.querySelector(RULE.content),
+    observe: {
+      attributes: true,
+      attributeFilter: ['class', 'hidden', 'style'],
+    },
+    onMutate: scheduleUnlock,
+    onDetach: () => navigate(),
+  }) : null;
+
+  /** Navegación interna o sustitución del artículo. */
+  const navigate = () => {
+    paywallSeen = false;
+    reporter.reset();
+    watcher?.seek();
+    unlock();
   };
 
-  const stopWatching = () => {
-    rootObserver?.disconnect();
-    rootObserver = null;
-    clearTimeout(watchTimeout);
-    watchTimeout = 0;
-  };
-
-  const watchRoot = () => {
+  /** Arranca la vigilancia; en medios abiertos no toca el DOM ni registra listeners. */
+  const mount = () => {
+    enabled = true;
     if (!RULE.content) return;
 
-    const root = document.querySelector(RULE.content);
-    if (root && root === observedRoot) return;
-
-    if (root) {
-      stopWatching();
-      documentObserver?.disconnect();
-      documentObserver = null;
-      observedRoot = root;
-      rootObserver = new MutationObserver(scheduleUnlock);
-      rootObserver.observe(root, {
-        attributes: true,
-        attributeFilter: ['class', 'hidden', 'style'],
-      });
-      scheduleUnlock();
-      return;
-    }
-
-    if (!documentObserver) {
-      const observer = new MutationObserver(scheduleUnlock);
-      documentObserver = observer;
-      observer.observe(document.documentElement, { childList: true, subtree: true });
-      watchTimeout = window.setTimeout(() => {
-        if (documentObserver !== observer) return;
-        observer.disconnect();
-        documentObserver = null;
-      }, WATCH_TIMEOUT_MS);
-    }
-  };
-
-  const watchNavigation = () => {
-    window.setInterval(() => {
-      const current = navKey();
-      const detached = observedRoot !== null && !observedRoot.isConnected;
-      if (current === lastHref && !detached) {
-        if (RULE.content && !observedRoot && !documentObserver) watchRoot();
-        return;
-      }
-
-      lastHref = current;
-      stopWatching();
-      documentObserver?.disconnect();
-      documentObserver = null;
-      observedRoot = null;
-      paywallSeen = false;
-      lastIdleHref = '';
-      lastCountedHref = '';
-      watchRoot();
-      unlock();
-    }, 1000);
-  };
-
-  const showToast = () => {
-    if (document.visibilityState !== 'visible' || document.getElementById('ee-unlocker-toast')) return;
-
-    const toast = document.createElement('div');
-    toast.id = 'ee-unlocker-toast';
-    toast.setAttribute('role', 'status');
-    toast.textContent = 'Artículo desbloqueado';
-    document.body.appendChild(toast);
-    window.setTimeout(() => toast.remove(), 2800);
-  };
-
-  const reportIdle = () => {
-    if (lastIdleHref === navKey()) return;
-    lastIdleHref = navKey();
-    chrome.runtime.sendMessage({ type: 'idle' }).catch(() => {});
-  };
-
-  const reportUnlock = async () => {
-    const key = navKey();
-    if (!paywallSeen || lastCountedHref === key) return;
-    lastCountedHref = key;
-
-    try {
-      await chrome.runtime.sendMessage({
-        type: 'unlocked',
-        host: HOST,
-        url: location.href.split('#')[0],
-      });
-      showToast();
-    } catch {
-      lastCountedHref = '';
-    }
-  };
-
-  const mount = () => {
     document.documentElement.dataset.eeUnlocker = 'on';
-    watchRoot();
+    watcher.seek();
     unlock();
 
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => {
-        unlock();
-        scheduleUnlock();
-      }, { once: true });
+      document.addEventListener('DOMContentLoaded', scheduleUnlock, { once: true });
     }
     window.addEventListener('load', scheduleUnlock);
     window.addEventListener('pageshow', scheduleUnlock);
-    watchNavigation();
-  };
-
-  const start = async () => {
-    const stored = await chrome.storage.local.get(DISABLED_KEY);
-    const disabled = Array.isArray(stored[DISABLED_KEY]) ? stored[DISABLED_KEY] : [];
-    if (disabled.includes(HOST)) return;
-
-    enabled = true;
-    mount();
-
-    try {
-      await chrome.runtime.sendMessage({ type: 'active', host: HOST });
-    } catch {
-      /* Sin service worker no hay distintivo. */
-    }
+    watchNavigation(navigate);
   };
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -259,14 +135,12 @@
       enabled,
       host: HOST,
       article: RULE.content ? Boolean(root) : null,
+      open: !RULE.content,
       paywall: paywallSeen,
       source: paywallSeen ? 'dom' : null,
       paragraphs: root ? root.querySelectorAll('p').length : 0,
     });
   });
 
-  start().catch(() => {
-    enabled = true;
-    mount();
-  });
+  initSite(HOST, mount);
 })();

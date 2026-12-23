@@ -109,6 +109,20 @@ const shutdown = async () => {
   const nowall = await popup1b.evaluate(() => document.getElementById('state').textContent);
   console.log('popup sin muro:', nowall);
   assert.equal(nowall, 'Sin muro');
+  await popup1b.close();
+
+  // 4b. Medio abierto: la rama genérica no busca artículo y debe pintar "Sin muro".
+  const popupOpen = await browser.newPage();
+  await popupOpen.evaluateOnNewDocument(() => {
+    chrome.tabs.query = async () => [{ id: 1, url: 'https://www.eldebate.com/x.html' }];
+    chrome.tabs.sendMessage = async () => ({ enabled: true, article: null, open: true, paywall: false });
+  });
+  await popupOpen.goto(`chrome-extension://${extensionId}/src/popup.html`);
+  await sleep(400);
+  const openMedia = await popupOpen.evaluate(() => document.getElementById('state').textContent);
+  console.log('popup medio abierto:', openMedia);
+  assert.equal(openMedia, 'Sin muro');
+  await popupOpen.close();
 
   // 5. Popup en un sitio no cubierto.
   const popup2 = await browser.newPage();
@@ -141,7 +155,6 @@ const shutdown = async () => {
   console.log('popup AMP:', ampHost);
   assert.equal(ampHost.name, 'El Mundo');
   assert.notEqual(ampHost.switchDisplay, 'none');
-  await popup1b.close();
   await popup3.close();
 
   // 7. Popup nuevo sobre el artículo para búsqueda, reinicio y deshacer.
@@ -152,6 +165,34 @@ const shutdown = async () => {
   }, FREE, articleTab.id);
   await popup4.goto(`chrome-extension://${extensionId}/src/popup.html`);
   await sleep(400);
+
+  // 7b. Contador de hoy: solo cuenta si el día guardado es el actual.
+  const statsWith = async (storage) => {
+    await worker.evaluate((values) => chrome.storage.local.set(values), storage);
+    const popupStats = await browser.newPage();
+    await popupStats.evaluateOnNewDocument(() => {
+      chrome.tabs.query = async () => [{ id: 1, url: 'https://example.com/x' }];
+    });
+    await popupStats.goto(`chrome-extension://${extensionId}/src/popup.html`);
+    await sleep(400);
+    const stats = await popupStats.evaluate(() => ({
+      today: document.getElementById('today').textContent,
+      total: document.getElementById('total').textContent,
+    }));
+    await popupStats.close();
+    return stats;
+  };
+  const otherDay = await statsWith({ unlockedCount: 7, unlockedToday: 2, unlockedDay: '2000-01-01' });
+  console.log('contador de otro día:', otherDay);
+  assert.deepEqual(otherDay, { today: '0', total: '7' }, 'Lo contado otro día no es de hoy');
+
+  const today = await worker.evaluate(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+  const sameDay = await statsWith({ unlockedCount: 7, unlockedToday: 2, unlockedDay: today });
+  console.log('contador de hoy:', sameDay);
+  assert.deepEqual(sameDay, { today: '2', total: '7' });
 
   // 8. Buscador de medios y reinicio del contador.
   await worker.evaluate(() => chrome.storage.local.set({ unlockedCount: 7, unlockedToday: 2 }));

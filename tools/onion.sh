@@ -3,18 +3,26 @@
 #
 # No hay cuenta, DNS ni proxy intermedio: Tor crea una dirección .onion y el
 # servidor estático solo escucha en localhost. Al cerrar, la dirección deja de
-# responder (la clave queda en .onion/hs para reutilizarla).
+# responder (la clave se conserva fuera del árbol del repositorio por defecto,
+# o en .onion/ si ya existía una clave previa).
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-DIR="$ROOT/.onion"
+DEFAULT_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/desbloqueo-prensa-onion"
+if [ -n "${ONION_DIR:-}" ]; then
+  DIR="$ONION_DIR"
+elif [ -f "$ROOT/.onion/hs/hs_ed25519_secret_key" ]; then
+  DIR="$ROOT/.onion"
+else
+  DIR="$DEFAULT_STATE"
+fi
 PORT=${PORT:-8080}
 
 mkdir -p "$DIR/data" "$DIR/hs"
 chmod 700 "$DIR" "$DIR/hs"
 
 cat > "$DIR/torrc" <<EOF
-SocksPort 9050
+SocksPort 0
 DataDirectory $DIR/data
 HiddenServiceDir $DIR/hs
 HiddenServicePort 80 127.0.0.1:$PORT
