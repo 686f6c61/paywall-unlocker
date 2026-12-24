@@ -16,7 +16,13 @@
     createArticleWatcher, jsonLdBody, jsonLdToParagraphTexts,
   } = window.__eeCommon;
 
-  /** Selector estricto del cuerpo por host (sin caer a `<article>` ni `<main>`). */
+  /**
+   * Selectores del cuerpo por host, en orden de preferencia.
+   *
+   * Algunas cabeceras conviven con dos plantillas (la antigua `.ft-text` y la
+   * nueva `.bbnx-body`); se prueban en orden y se usa la primera que exista.
+   * El valor puede ser un selector o una lista de selectores.
+   */
   const RULES = {
     'elpais.com': '[data-dtm-region="articulo_cuerpo"]',
     'as.com': '[data-dtm-region="articulo_cuerpo"]',
@@ -37,20 +43,43 @@
     'informacion.es': '.ft-helper-closenews-all',
     'levante-emv.com': '.ft-helper-closenews-all',
     'laopiniondemurcia.es': '.ft-helper-closenews-all',
-    // Prensa Ibérica (plantilla nueva, Poool): el cuerpo es `.bbnx-body`.
-    'diariodemallorca.es': '.bbnx-body',
-    'diariodesevilla.es': '.bbnx-body',
-    'malagahoy.es': '.bbnx-body',
-    'diariodejerez.es': '.bbnx-body',
-    'huelvainformacion.es': '.bbnx-body',
-    'granadahoy.com': '.bbnx-body',
-    'diariodealmeria.es': '.bbnx-body',
+    // Prensa Ibérica: convive la plantilla nueva (`.bbnx-body`, Poool) con la
+    // antigua (`.ft-text` por párrafo); se prueban en ese orden.
+    'diariodemallorca.es': ['.bbnx-body', '.ft-text'],
+    'diariodesevilla.es': ['.bbnx-body', '.ft-text'],
+    'malagahoy.es': ['.bbnx-body', '.ft-text'],
+    'diariodejerez.es': ['.bbnx-body', '.ft-text'],
+    'huelvainformacion.es': ['.bbnx-body', '.ft-text'],
+    'granadahoy.com': ['.bbnx-body', '.ft-text'],
+    'diariodealmeria.es': ['.bbnx-body', '.ft-text'],
   };
-  const RULE = Object.entries(RULES)
+  const RAW_RULE = Object.entries(RULES)
     .find(([host]) => HOST === host || HOST.endsWith(`.${host}`))?.[1];
-  if (!RULE) return;
+  if (!RAW_RULE) return;
+  const SELECTORS = Array.isArray(RAW_RULE) ? RAW_RULE : [RAW_RULE];
 
-  const bodyOf = () => document.querySelector(RULE);
+  /**
+   * Cuerpo del artículo.
+   *
+   * Prueba los selectores del host en orden. Si el que coincide marca cada
+   * párrafo por separado (varios nodos, como `.ft-text`), se usa su contenedor
+   * común para no reponer dentro de un `<p>`.
+   * @returns {Element|null}
+   */
+  const bodyOf = () => {
+    for (const selector of SELECTORS) {
+      const first = document.querySelector(selector);
+      if (!first) continue;
+      if (!first.matches('p, h2, h3, li, span')) return first;
+      const all = [...document.querySelectorAll(selector)];
+      let node = first.parentElement;
+      while (node && node !== document.body && !all.every((el) => node.contains(el))) {
+        node = node.parentElement;
+      }
+      return node && node !== document.body ? node : first;
+    }
+    return null;
+  };
 
   let enabled = false;
   let paywallSeen = false;
@@ -88,9 +117,17 @@
       .reduce((sum, p) => sum + p.textContent.length, 0);
     if (cachedLength <= currentLength * 1.1) return false;
 
+    // Si el selector del host marca párrafos sueltos (varios nodos con la
+    // misma clase, como `.ft-text`), los nuevos párrafos llevan esa clase para
+    // que el cuerpo siga localizándose tras la sustitución.
+    const perParagraphClass = SELECTORS.map((selector) => {
+      const el = document.querySelector(selector);
+      return el && el.matches('p, h2, h3, li, span') ? el.className : '';
+    }).find(Boolean) || '';
     const parts = texts.map((chunk) => {
       const p = document.createElement('p');
       p.textContent = chunk;
+      if (perParagraphClass) p.className = perParagraphClass;
       return p;
     });
     body.replaceChildren(...parts);

@@ -86,6 +86,94 @@ const CASES = [
     selector: '.ft-helper-closenews-all',
     urlKey: '136948678',
   },
+  // Prensa Ibérica (plantilla nueva Poool: `.bbnx-body`).
+  {
+    id: 'diariodesevilla',
+    name: 'Diario de Sevilla',
+    host: 'diariodesevilla.es',
+    url: 'https://www.diariodesevilla.es/sevilla/muere-joven-apunalado-avenida-letanias_0_2008811748.html',
+    fixture: 'diariodesevilla.html',
+    selector: '.bbnx-body',
+    urlKey: '2008811748',
+    minParagraphs: 1,
+  },
+  {
+    id: 'malagahoy',
+    name: 'Málaga Hoy',
+    host: 'malagahoy.es',
+    url: 'https://www.malagahoy.es/malaga/platos-preparados-gran-alternativa-nochebuena_0_2008808139.html',
+    fixture: 'malagahoy.html',
+    selector: '.bbnx-body',
+    urlKey: '2008808139',
+  },
+  {
+    id: 'diariodejerez',
+    name: 'Diario de Jerez',
+    host: 'diariodejerez.es',
+    url: 'https://www.diariodejerez.es/jerez/museo-flamenco-proyecto-herzog-meuron-zoco-artesania_0_2008805824.html',
+    fixture: 'diariodejerez.html',
+    selector: '.bbnx-body',
+    urlKey: '2008805824',
+  },
+  {
+    id: 'huelvainformacion',
+    name: 'Huelva Información',
+    host: 'huelvainformacion.es',
+    url: 'https://www.huelvainformacion.es/huelva/navidad-solidaridad-triplica-huelva-jamon-gambas-polvorones-comedores-la-cinta-matadero_0_2008808703.html',
+    fixture: 'huelvainformacion.html',
+    selector: '.bbnx-body',
+    urlKey: '2008808703',
+  },
+  {
+    id: 'granadahoy',
+    name: 'Granada Hoy',
+    host: 'granadahoy.com',
+    url: 'https://www.granadahoy.com/granada/granada-pasar-tres-examenes-evaluacion-previos-capitalidad-cultural-2031_0_2008807798.html',
+    fixture: 'granadahoy.html',
+    selector: '.bbnx-body',
+    urlKey: '2008807798',
+  },
+  {
+    id: 'diariodealmeria',
+    name: 'Diario de Almería',
+    host: 'diariodealmeria.es',
+    url: 'https://www.diariodealmeria.es/almeria/almeria-aprueba-credito-15-3_0_2008806079.html',
+    fixture: 'diariodealmeria.html',
+    selector: '.bbnx-body',
+    urlKey: '2008806079',
+  },
+  // Prensa Ibérica (plantilla antigua, cuerpo `ft-text`).
+  {
+    id: 'diariodemallorca',
+    name: 'Diario de Mallorca',
+    host: 'diariodemallorca.es',
+    url: 'https://www.diariodemallorca.es/palma/2026/12/23/cambios-restricciones-zona-bajas-emisiones-palma-2027-dvl-137788122.html',
+    fixture: 'diariodemallorca.html',
+    selector: '.ft-text',
+    urlKey: '137788122',
+    commonContainer: true,
+  },
+  // Vocento: muro visible con `.paywall` (pw-open); la oferta es `<ev-paywall>`.
+  {
+    id: 'elcomercio',
+    name: 'El Comercio de Asturias',
+    host: 'elcomercio.es',
+    url: 'https://www.elcomercio.es/sociedad/claves-dia-asturias-presupuestos-tras-ceder-tome-20261223214417-nt.html',
+    fixture: 'elcomercio.html',
+    selector: '.v-d p.v-d-p',
+    urlKey: 'claves-dia-asturias',
+    vocento: true,
+  },
+  {
+    id: 'lagacetadesalamanca',
+    name: 'La Gaceta de Salamanca',
+    host: 'lagacetadesalamanca.es',
+    url: 'https://www.lagacetadesalamanca.es/salamanca/cesta-compra-dispara-navidad-cara-historia-20261223060000-nt.html',
+    fixture: 'lagacetadesalamanca.html',
+    selector: '.v-d p.v-d-p',
+    urlKey: 'cesta-compra-dispara',
+    vocento: true,
+  },
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -98,11 +186,27 @@ const shutdown = async () => {
 };
 
 /** Deja dos párrafos y añade la caja del muro. */
-const simulateWall = (selector) => {
+const simulateWall = (selector, vocento, common) => {
   window.addEventListener('load', () => {
     const body = document.querySelector(selector);
-    if (!body || body.querySelectorAll('p').length <= 2) return;
-    [...body.querySelectorAll('p')].slice(2).forEach((p) => p.remove());
+    if (!body) return;
+    if (vocento) {
+      // Vocento: el cuerpo ya trae los párrafos y el muro es `.paywall`/`ev-paywall`.
+      // Se simula el estado cerrado con el bloque `.paywall[hidden]`.
+      const box = document.createElement('div');
+      box.className = 'paywall';
+      box.hidden = true;
+      box.textContent = 'Contenido exclusivo para suscriptores';
+      box.style.height = '240px';
+      body.after(box);
+      setTimeout(() => window.dispatchEvent(new Event('pageshow')), 60);
+      return;
+    }
+    // Si el selector marca párrafos sueltos (varios nodos hermanos, como
+    // `.ft-text` en Diario de Mallorca), se truncan los que tengan esa clase.
+    const paragraphs = common ? [...document.querySelectorAll(selector)] : [...body.querySelectorAll('p')];
+    if (paragraphs.length <= 2) return;
+    paragraphs.slice(2).forEach((p) => p.remove());
     if (!document.querySelector('.paywall')) {
       const box = document.createElement('div');
       box.className = 'paywall';
@@ -121,7 +225,7 @@ const runCase = async (worker, testCase, saveShot) => {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.evaluateOnNewDocument(simulateWall, testCase.selector);
+  await page.evaluateOnNewDocument(simulateWall, testCase.selector, Boolean(testCase.vocento), Boolean(testCase.commonContainer));
   await page.setRequestInterception(true);
   page.on('request', (request) => {
     if (request.url() === testCase.url) {
@@ -131,23 +235,38 @@ const runCase = async (worker, testCase, saveShot) => {
   });
 
   await page.goto(testCase.url, { waitUntil: 'domcontentloaded' });
-  const expectJson = testCase.expectJson !== false;
+  const expectJson = testCase.expectJson !== false && !testCase.vocento;
   await page.waitForFunction(
     (needJson) => needJson
       ? document.documentElement.dataset.eeJson === '1'
-      : document.querySelector('.paywall')?.getAttribute('data-ee-hidden') === '1',
+      : document.querySelector('.paywall')?.getAttribute('data-ee-hidden') === '1' ||
+        document.querySelector('.paywall')?.hidden === false,
     { timeout: 10000 },
     expectJson
   );
   await sleep(300);
 
-  const state = await page.evaluate((selector) => {
+  const state = await page.evaluate((selector, common) => {
     const visible = (el) => {
       const s = getComputedStyle(el);
       return s.display !== 'none' && el.getBoundingClientRect().height > 0;
     };
-    const body = document.querySelector(selector);
-    const paragraphs = [...(body?.querySelectorAll('p') || [])];
+    // Cuerpo: si el selector marca párrafos sueltos (`.ft-text`, `.v-d p.v-d-p`),
+    // se cuentan los propios nodos que coinciden.
+    let body = document.querySelector(selector);
+    if (body && common) {
+      const first = body;
+      const all = [...document.querySelectorAll(selector)];
+      let node = first.parentElement;
+      while (node && node !== document.body && !all.every((el) => node.contains(el))) node = node.parentElement;
+      if (node && node !== document.body) body = node;
+    }
+    let paragraphs;
+    if (body && body.matches('p')) {
+      paragraphs = [...document.querySelectorAll(selector)];
+    } else {
+      paragraphs = [...(body?.querySelectorAll('p') || [])];
+    }
     const box = document.querySelector('.paywall');
     return {
       total: paragraphs.length,
@@ -156,7 +275,7 @@ const runCase = async (worker, testCase, saveShot) => {
       json: document.documentElement.dataset.eeJson ?? null,
       title: document.querySelector('h1')?.textContent?.trim(),
     };
-  }, testCase.selector);
+  }, testCase.selector, Boolean(testCase.commonContainer));
 
   const tabs = await worker.evaluate(() => chrome.tabs.query({}));
   const tab = tabs.find((t) => t.url?.includes(testCase.urlKey));
@@ -165,9 +284,11 @@ const runCase = async (worker, testCase, saveShot) => {
 
   console.log(testCase.name, JSON.stringify({ ...state, badge, count: stored.unlockedCount }));
 
-  assert.ok(expectJson ? state.total > 5 : state.total >= 1, `${testCase.name}: el cuerpo debe conservarse o reponerse`);
+  const minParagraphs = testCase.minParagraphs || (expectJson ? 6 : 1);
+  assert.ok(state.total >= minParagraphs, `${testCase.name}: el cuerpo debe conservarse o reponerse (${state.total} < ${minParagraphs})`);
   assert.equal(state.visible, state.total, `${testCase.name}: todo el cuerpo debe verse`);
-  assert.equal(state.box, false, `${testCase.name}: la caja debe ocultarse`);
+  if (!testCase.vocento) assert.equal(state.box, false, `${testCase.name}: la caja debe ocultarse`);
+  if (testCase.vocento) assert.equal(state.box, true, `${testCase.name}: el bloque .paywall debe quedar visible`);
   if (expectJson) assert.equal(state.json, '1', `${testCase.name}: debe usarse el respaldo JSON-LD`);
   assert.ok(state.title, `${testCase.name}: el titular debe seguir presente`);
   assert.equal(badge, 'ON', `${testCase.name}: el distintivo debe indicar desbloqueo`);

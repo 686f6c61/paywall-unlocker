@@ -64,7 +64,8 @@ for (const h of allManifestHosts) {
 }
 
 // 4. Reglas internas de elpais.js y generic.js alineadas con manifest.json y estado wall/open.
-const elpaisRuleHosts = new Set([...elpaisSrc.matchAll(/^\s+'([^']+)':\s*'/gm)].map((m) => m[1]));
+// RULES admite un selector (`'host': '.sel'`) o una lista (`'host': ['.sel', '.otro']`).
+const elpaisRuleHosts = new Set([...elpaisSrc.matchAll(/^\s+'([^']+)':\s*['\[]/gm)].map((m) => m[1]));
 for (const h of manifestHostsByScript.get('src/elpais.js')) {
   assert.ok(elpaisRuleHosts.has(h), `${h} está asignado a src/elpais.js en manifest.json pero falta en RULES`);
 }

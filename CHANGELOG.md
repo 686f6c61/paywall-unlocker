@@ -14,6 +14,12 @@ SHA-256.
   `articleBody` del JSON-LD.
 - **Vocento**: El Comercio de Asturias y La Gaceta de Salamanca.
 
+- Pruebas de fixture reales para los 9 medios nuevos en `tools/verify-fixtures.js`
+  (16 casos en total) y reglas de cuerpo por host con varios selectores.
+- Corrección del cuerpo por párrafos: cuando el selector marca párrafos
+  sueltos (`.ft-text`) se usa su contenedor común y los nuevos párrafos
+  conservan la clase.
+
 ### Corregido
 
 - En la plantilla nueva de Prensa Ibérica el muro oculto trae el resto del
