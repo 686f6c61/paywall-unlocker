@@ -28,7 +28,8 @@
     "verify-scroll": "node tools/verify-scroll.js",
     "verify-navigation": "node tools/verify-navigation.js",
     "verify-security": "node tools/verify-security.js",
-    "verify-vozpopuli": "node tools/verify-vozpopuli.js"
+    "verify-vozpopuli": "node tools/verify-vozpopuli.js",
+    "captures": "node tools/make-captures.js"
   },
   "devDependencies": {
     "puppeteer-core": "^23.11.1"
