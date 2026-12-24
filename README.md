@@ -84,9 +84,9 @@ Store. Son unos minutos y solo hay que hacerlo una vez.
 
 - Usa Google Chrome de escritorio. En Android o iOS no se pueden cargar
   extensiones descomprimidas.
-- Descarga el archivo `paywall-unlocker-1.7.8.zip` desde la [web del
+- Descarga el archivo `paywall-unlocker-1.7.9.zip` desde la [web del
   proyecto](https://686f6c61.github.io/paywall-unlocker/#instalar) (o desde
-  `dist/paywall-unlocker-1.7.8.zip` si lo empaquetas en local).
+  `dist/paywall-unlocker-1.7.9.zip` si lo empaquetas en local).
 - Elige una carpeta estable, por ejemplo `~/Documentos/paywall-unlocker`.
   Chrome guarda la ruta: si luego mueves o borras la carpeta, la extensión deja
   de cargarse.
@@ -252,24 +252,23 @@ externas son las versiones AMP de los artículos, al dominio de cada medio.
 | Ruta | Cometido |
 | --- | --- |
 | `manifest.json` | Manifiesto MV3 y sitios cubiertos |
-| `src/common.js` y `.css` | Compartido por los medios: vigilancia del artículo, navegación interna, cargador AMP/JSON-LD, contador, saneado por lista blanca y estilos comunes |
-| `src/elespanol.js` y `.css` | EL ESPAÑOL y cabeceras del grupo |
-| `src/vocento.js` y `.css` | ABC y regionales de Vocento |
-| `src/elconfidencial.js` y `.css` | El Confidencial |
-| `src/elmundo.js` y `.css` | El Mundo, Expansión y Telva |
-| `src/elpais.js` y `.css` | El País y cabeceras con JSON-LD |
-| `src/generic.js` | Público, Eldiario.es y medios abiertos |
-| `src/vozpopuli.js` y `src/vozpopuli-page.js` | Vozpópuli: muro de consentimiento y shim de página |
-| `src/background.js` | Distintivo y contador |
-| `src/popup.*` | Panel de control |
-| `tools/fixtures/` | Copias reales para las pruebas |
+| `src/core/` | Compartido: `common.js`/`.css` (vigilancia, navegación interna, cargador AMP/JSON-LD, saneado, estilos), `scroll.js`, `background.js` (service worker) y `popup.*` |
+| `src/sites/elpais/` | El País, As, Mundo Deportivo, El Economista, La Vanguardia, Vogue, GQ, Vanity Fair, Harper's Bazaar, ¡Hola!, National Geographic, El Periódico, La Nueva España, Faro de Vigo, La Opinión de Málaga, La Provincia, Información, Levante-EMV y La Opinión de Murcia |
+| `src/sites/cabeceras-varias/` | Cabeceras Varias: Diario de Mallorca, Diario de Sevilla, Málaga Hoy, Diario de Jerez, Huelva Información, Granada Hoy y Diario de Almería |
+| `src/sites/vocento/` | ABC, El Comercio de Asturias, La Gaceta de Salamanca y regionales de Vocento |
+| `src/sites/mundo/` | El Mundo, Expansión y Telva |
+| `src/sites/elespanol/` | EL ESPAÑOL y cabeceras del grupo |
+| `src/sites/elconfidencial/` | El Confidencial |
+| `src/sites/vozpopuli/` | Vozpópuli: muro de consentimiento y shim de página |
+| `src/sites/generico/` | Público, Eldiario.es y medios abiertos |
 | `docs/` | Web estática (GitHub Pages): landing, capturas, descargas y fuentes locales |
 | `CHANGELOG.md` | Historial de cambios por versión |
+| `tools/fixtures/` | Copias reales para las pruebas |
 | `tools/` | Verificación, diagnóstico e iconos |
 
-Para actualizar un medio se toca solo su archivo y su prueba. Si un medio de una
-rama compartida cambia de mecanismo, se le da archivo propio y se mueve su
-patrón de `matches`.
+Para actualizar un medio se toca solo su rama (`src/sites/<plataforma>/`) y su
+prueba. Si un medio de una rama compartida cambia de mecanismo, se le da archivo
+propio y se mueve su patrón de `matches`.
 
 ## Desarrollo y pruebas
 
@@ -308,7 +307,7 @@ zip y su hash.
 - Los 24 medios hoy abiertos se comprobaron con varios artículos, pero pueden
   activar un muro cuando quieran y habría que revisarlos.
 - La web lista solo los 40 medios con muro activo; los abiertos no se tocan.
-- En Vocento y Prensa Ibérica se verificó un representante por plataforma; el
+- En Vocento y Cabeceras Varias se verificó un representante por plataforma; el
   resto hereda el mecanismo.
 - El AMP puede no existir en directos o piezas especiales; el JSON-LD cubre el
   texto, no las imágenes.

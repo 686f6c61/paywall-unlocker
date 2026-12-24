@@ -185,7 +185,7 @@ const portadaHtml = () => `<!doctype html><html lang="es"><head><meta charset="u
     args: browserUtil.extensionArgs(EXT),
   });
 
-  const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/background.js'));
+  const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/core/background.js'));
   const worker = await swTarget.worker();
   const extensionId = swTarget.url().split('/')[2];
 
@@ -378,7 +378,7 @@ const portadaHtml = () => `<!doctype html><html lang="es"><head><meta charset="u
   {
     const manifest = await worker.evaluate(() => chrome.runtime.getManifest());
     const war = manifest.web_accessible_resources || [];
-    assert.ok(war.some((e) => e.resources.includes('src/vozpopuli-page.js') &&
+    assert.ok(war.some((e) => e.resources.includes('src/sites/vozpopuli/vozpopuli-page.js') &&
       e.matches.length === 2 && e.matches.every((m) => m.includes('vozpopuli.com'))),
     'El shim debe declararse web-accessible solo para Vozpópuli');
     // El recurso debe servirse con el origen de la extensión. Se comprueba
@@ -387,7 +387,7 @@ const portadaHtml = () => `<!doctype html><html lang="es"><head><meta charset="u
     // el contexto de la página y el test fallaría con «chrome is not defined».
     const hasRes = await worker.evaluate(async (id) => {
       try {
-        const res = await fetch(`chrome-extension://${id}/src/vozpopuli-page.js`);
+        const res = await fetch(`chrome-extension://${id}/src/sites/vozpopuli/vozpopuli-page.js`);
         return res.ok;
       } catch {
         return false;

@@ -117,7 +117,7 @@ const until = async (read, check, label) => {
     args: browserUtil.extensionArgs(EXT),
   });
 
-  const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/background.js'));
+  const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/core/background.js'));
   const worker = await swTarget.worker();
   const extensionId = swTarget.url().split('/')[2];
   const page = await browser.newPage();
@@ -290,7 +290,7 @@ const until = async (read, check, label) => {
     chrome.tabs.query = async () => [{ id, url }];
     chrome.tabs.sendMessage = async () => ({ enabled: true, article: true, paywall: true, source: 'dom', paragraphs: 8 });
   }, `${CINCODIAS}/a.html`, cincoTab);
-  await popup.goto(`chrome-extension://${extensionId}/src/popup.html`);
+  await popup.goto(`chrome-extension://${extensionId}/src/core/popup.html`);
   await sleep(300);
   const popupName = await popup.evaluate(() => document.getElementById('site').textContent);
   assert.equal(popupName, 'Cinco Días', 'El popup debe reconocer Cinco Días en lugar de El País');

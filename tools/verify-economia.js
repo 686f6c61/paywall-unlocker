@@ -77,7 +77,7 @@ const simulate = (bodySelector, boxClass) => {
     args: browserUtil.extensionArgs(EXT),
   });
 
-  const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/background.js'));
+  const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/core/background.js'));
   const worker = await swTarget.worker();
 
   for (const testCase of CASES) {

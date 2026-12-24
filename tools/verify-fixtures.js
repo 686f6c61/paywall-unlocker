@@ -86,7 +86,7 @@ const CASES = [
     selector: '.ft-helper-closenews-all',
     urlKey: '136948678',
   },
-  // Prensa Ibérica (plantilla nueva Poool: `.bbnx-body`).
+  // Cabeceras Varias (plantilla nueva Poool: `.bbnx-body`).
   {
     id: 'diariodesevilla',
     name: 'Diario de Sevilla',
@@ -142,7 +142,7 @@ const CASES = [
     selector: '.bbnx-body',
     urlKey: '2008806079',
   },
-  // Prensa Ibérica (plantilla antigua, cuerpo `ft-text`).
+  // Cabeceras Varias (plantilla antigua, cuerpo `ft-text`).
   {
     id: 'diariodemallorca',
     name: 'Diario de Mallorca',
@@ -314,7 +314,7 @@ const runCase = async (worker, testCase, saveShot) => {
   }), testCase.selector);
   assert.equal(off.json, null, `${testCase.name}: desactivado no debe reponer`);
   assert.ok(off.total <= 2, `${testCase.name}: desactivado debe conservar el cuerpo truncado`);
-  assert.deepEqual(errors.filter((e) => /elpais\.js|common\.js|ee-/.test(e)), [], `${testCase.name}: sin errores propios`);
+  assert.deepEqual(errors.filter((e) => /elpais\.js|cabeceras-varias\.js|vocento\.js|common\.js|ee-/.test(e)), [], `${testCase.name}: sin errores propios`);
 
   await page.close();
 };
@@ -341,7 +341,7 @@ const runCase = async (worker, testCase, saveShot) => {
     args: browserUtil.extensionArgs(EXT),
   });
 
-  const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/background.js'));
+  const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/core/background.js'));
   const worker = await swTarget.worker();
 
   const saveShots = !process.env.CI;

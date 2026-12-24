@@ -24,7 +24,7 @@ ${'<p>Párrafo de ejemplo del cuerpo del artículo.</p>'.repeat(34)}
     executablePath: bu(), headless: true, userDataDir: profile,
     defaultViewport: { width: 1280, height: 900 }, args: bu.extensionArgs(EXT),
   });
-  const sw = await browser.waitForTarget((t) => t.url().endsWith('/src/background.js'));
+  const sw = await browser.waitForTarget((t) => t.url().endsWith('/src/core/background.js'));
   const worker = await sw.worker();
   const extensionId = sw.url().split('/')[2];
 
@@ -52,7 +52,7 @@ ${'<p>Párrafo de ejemplo del cuerpo del artículo.</p>'.repeat(34)}
     const origQuery = chrome.tabs.query.bind(chrome.tabs);
     chrome.tabs.query = async () => [{ id: tab.id, url: tab.url }];
   }, artTab);
-  await popup.goto(`chrome-extension://${extensionId}/src/popup.html`, { waitUntil: 'load' });
+  await popup.goto(`chrome-extension://${extensionId}/src/core/popup.html`, { waitUntil: 'load' });
   await new Promise((r) => setTimeout(r, 800));
   const name = await popup.evaluate(() => document.querySelector('.head__title')?.textContent);
   const ver = await popup.evaluate(() => document.querySelector('.head__version')?.textContent);

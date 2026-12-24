@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Paywall Unlocker",
   "short_name": "Paywall Unlocker",
-  "version": "1.7.8",
+  "version": "1.7.9",
   "minimum_chrome_version": "105",
   "description": "Muestra los artículos completos de los principales diarios españoles sin el muro de pago.",
   "author": "Anónimo",
@@ -11,11 +11,11 @@
     "tabs"
   ],
   "background": {
-    "service_worker": "src/background.js"
+    "service_worker": "src/core/background.js"
   },
   "action": {
     "default_title": "Paywall Unlocker",
-    "default_popup": "src/popup.html",
+    "default_popup": "src/core/popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -44,13 +44,13 @@
         "*://*.cronicaglobal.com/*"
       ],
       "js": [
-        "src/scroll.js",
-        "src/common.js",
-        "src/elespanol.js"
+        "src/core/scroll.js",
+        "src/core/common.js",
+        "src/sites/elespanol/elespanol.js"
       ],
       "css": [
-        "src/common.css",
-        "src/elespanol.css"
+        "src/core/common.css",
+        "src/sites/elespanol/elespanol.css"
       ],
       "run_at": "document_start"
     },
@@ -78,13 +78,13 @@
         "*://*.lagacetadesalamanca.es/*"
       ],
       "js": [
-        "src/scroll.js",
-        "src/common.js",
-        "src/vocento.js"
+        "src/core/scroll.js",
+        "src/core/common.js",
+        "src/sites/vocento/vocento.js"
       ],
       "css": [
-        "src/common.css",
-        "src/vocento.css"
+        "src/core/common.css",
+        "src/sites/vocento/vocento.css"
       ],
       "run_at": "document_start"
     },
@@ -98,13 +98,13 @@
         "*://*.telva.com/*"
       ],
       "js": [
-        "src/scroll.js",
-        "src/common.js",
-        "src/elmundo.js"
+        "src/core/scroll.js",
+        "src/core/common.js",
+        "src/sites/mundo/elmundo.js"
       ],
       "css": [
-        "src/common.css",
-        "src/elmundo.css"
+        "src/core/common.css",
+        "src/sites/mundo/elmundo.css"
       ],
       "run_at": "document_start"
     },
@@ -114,13 +114,13 @@
         "*://*.elconfidencial.com/*"
       ],
       "js": [
-        "src/scroll.js",
-        "src/common.js",
-        "src/elconfidencial.js"
+        "src/core/scroll.js",
+        "src/core/common.js",
+        "src/sites/elconfidencial/elconfidencial.js"
       ],
       "css": [
-        "src/common.css",
-        "src/elconfidencial.css"
+        "src/core/common.css",
+        "src/sites/elconfidencial/elconfidencial.css"
       ],
       "run_at": "document_start"
     },
@@ -180,12 +180,12 @@
         "*://*.estadiodeportivo.com/*"
       ],
       "js": [
-        "src/scroll.js",
-        "src/common.js",
-        "src/generic.js"
+        "src/core/scroll.js",
+        "src/core/common.js",
+        "src/sites/generico/generic.js"
       ],
       "css": [
-        "src/common.css"
+        "src/core/common.css"
       ],
       "run_at": "document_start"
     },
@@ -195,12 +195,12 @@
         "*://*.vozpopuli.com/*"
       ],
       "js": [
-        "src/scroll.js",
-        "src/common.js",
-        "src/vozpopuli.js"
+        "src/core/scroll.js",
+        "src/core/common.js",
+        "src/sites/vozpopuli/vozpopuli.js"
       ],
       "css": [
-        "src/common.css"
+        "src/core/common.css"
       ],
       "run_at": "document_start"
     },
@@ -243,30 +243,43 @@
         "*://hola.com/*",
         "*://*.hola.com/*",
         "*://nationalgeographic.com.es/*",
-        "*://*.nationalgeographic.com.es/*",
-        "*://diariodemallorca.es/*",
-        "*://*.diariodemallorca.es/*",
-        "*://diariodesevilla.es/*",
-        "*://*.diariodesevilla.es/*",
-        "*://malagahoy.es/*",
-        "*://*.malagahoy.es/*",
-        "*://diariodejerez.es/*",
-        "*://*.diariodejerez.es/*",
-        "*://huelvainformacion.es/*",
-        "*://*.huelvainformacion.es/*",
-        "*://granadahoy.com/*",
-        "*://*.granadahoy.com/*",
-        "*://diariodealmeria.es/*",
-        "*://*.diariodealmeria.es/*"
+        "*://*.nationalgeographic.com.es/*"
       ],
       "js": [
-        "src/scroll.js",
-        "src/common.js",
-        "src/elpais.js"
+        "src/core/scroll.js",
+        "src/core/common.js",
+        "src/sites/elpais/elpais.js"
       ],
       "css": [
-        "src/common.css",
-        "src/elpais.css"
+        "src/core/common.css",
+        "src/sites/elpais/elpais.css"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://diariodealmeria.es/*",
+        "*://diariodejerez.es/*",
+        "*://diariodemallorca.es/*",
+        "*://diariodesevilla.es/*",
+        "*://granadahoy.com/*",
+        "*://huelvainformacion.es/*",
+        "*://malagahoy.es/*",
+        "*://*.diariodealmeria.es/*",
+        "*://*.diariodejerez.es/*",
+        "*://*.diariodemallorca.es/*",
+        "*://*.diariodesevilla.es/*",
+        "*://*.granadahoy.com/*",
+        "*://*.huelvainformacion.es/*",
+        "*://*.malagahoy.es/*"
+      ],
+      "js": [
+        "src/core/scroll.js",
+        "src/core/common.js",
+        "src/sites/cabeceras-varias/cabeceras-varias.js"
+      ],
+      "css": [
+        "src/core/common.css"
       ],
       "run_at": "document_start"
     }
@@ -277,7 +290,7 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "src/vozpopuli-page.js"
+        "src/sites/vozpopuli/vozpopuli-page.js"
       ],
       "matches": [
         "*://vozpopuli.com/*",

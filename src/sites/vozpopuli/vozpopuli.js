@@ -18,7 +18,7 @@
  * `/registro` desde la Navigation API del content script (el mundo aislado
  * comparte la navegación del documento, así que `event.preventDefault()` frena
  * también el `location.replace` del mundo principal) y además inyecta el shim
- * `src/vozpopuli-page.js` en el mundo principal para neutralizar la guardia
+ * `src/sites/vozpopuli/vozpopuli-page.js` en el mundo principal para neutralizar la guardia
  * TCF y la redirección de arranque en los casos lentos (Didomi, bfcache).
  *
  * El resultado es que la noticia se queda en pantalla, completa, sin red.
@@ -77,7 +77,7 @@
     try {
       const script = document.createElement('script');
       script.id = 'ee-vozpopuli-shim';
-      script.src = chrome.runtime.getURL('src/vozpopuli-page.js');
+      script.src = chrome.runtime.getURL('src/sites/vozpopuli/vozpopuli-page.js');
       (document.head || document.documentElement).appendChild(script);
     } catch {
       /* Sin recurso web-accessible, la guarda de navegación sigue activa. */

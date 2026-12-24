@@ -13,9 +13,9 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 const manifest = JSON.parse(read('manifest.json'));
 const pkg = JSON.parse(read('package.json'));
-const popupSrc = read('src/popup.js');
-const elpaisSrc = read('src/elpais.js');
-const genericSrc = read('src/generic.js');
+const popupSrc = read('src/core/popup.js');
+const elpaisSrc = read('src/sites/elpais/elpais.js');
+const genericSrc = read('src/sites/generico/generic.js');
 const readme = read('README.md');
 const landing = read('docs/index.html');
 
@@ -63,19 +63,25 @@ for (const h of allManifestHosts) {
   assert.ok(popupHosts.has(h), `${h} figura en manifest.json pero no en popup.js`);
 }
 
-// 4. Reglas internas de elpais.js y generic.js alineadas con manifest.json y estado wall/open.
-// RULES admite un selector (`'host': '.sel'`) o una lista (`'host': ['.sel', '.otro']`).
-const elpaisRuleHosts = new Set([...elpaisSrc.matchAll(/^\s+'([^']+)':\s*['\[]/gm)].map((m) => m[1]));
-for (const h of manifestHostsByScript.get('src/elpais.js')) {
-  assert.ok(elpaisRuleHosts.has(h), `${h} está asignado a src/elpais.js en manifest.json pero falta en RULES`);
-}
+// 4. Reglas internas de cada rama alineadas con manifest.json y estado wall/open.
+const extractRuleHosts = (source) =>
+  new Set([...source.matchAll(/^\s+'([^']+)':\s*['\[]/gm)].map((m) => m[1]));
 
+const elpaisRuleHosts = extractRuleHosts(elpaisSrc);
+for (const h of manifestHostsByScript.get('src/sites/elpais/elpais.js')) {
+  assert.ok(elpaisRuleHosts.has(h), `${h} está asignado a elpais.js en manifest.json pero falta en RULES`);
+}
+const variasSrc = read('src/sites/cabeceras-varias/cabeceras-varias.js');
+const variasRuleHosts = extractRuleHosts(variasSrc);
+for (const h of manifestHostsByScript.get('src/sites/cabeceras-varias/cabeceras-varias.js')) {
+  assert.ok(variasRuleHosts.has(h), `${h} está asignado a cabeceras-varias.js en manifest.json pero falta en RULES`);
+}
 const genericRules = new Map();
 for (const match of genericSrc.matchAll(/^\s+'([^']+)':\s*\{\s*content:\s*(null|'[^']+')/gm)) {
   genericRules.set(match[1], match[2] !== 'null');
 }
-for (const h of manifestHostsByScript.get('src/generic.js')) {
-  assert.ok(genericRules.has(h), `${h} está asignado a src/generic.js en manifest.json pero falta en RULES`);
+for (const h of manifestHostsByScript.get('src/sites/generico/generic.js')) {
+  assert.ok(genericRules.has(h), `${h} está asignado a generic.js en manifest.json pero falta en RULES`);
   const item = mediaEntries.find((m) => m.h === h);
   const expectedStatus = genericRules.get(h) ? 'wall' : 'open';
   assert.equal(item.s, expectedStatus, `popup.js marca ${item.n} como '${item.s}' pero generic.js espera '${expectedStatus}'`);

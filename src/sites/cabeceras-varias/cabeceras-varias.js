@@ -1,10 +1,12 @@
 /**
- * Desbloqueo del muro de pago de El País y cabeceras con `articleBody` en JSON-LD.
+ * Cabeceras Varias: diarios regionales que comparten plantilla propia (Poool) y
+ * no la de El Periódico.
  *
- * Publican el `articleBody` completo en el JSON-LD de la propia página aunque
- * el cliente tape el cuerpo con su script de paywall. La extensión usa ese
- * texto como fuente, sin peticiones adicionales: si el cuerpo visible es más
- * corto que el JSON-LD, lo repone troceado en párrafos con `textContent`.
+ * Publican el `articleBody` completo en el JSON-LD de la propia página. En la
+ * plantilla nueva el cuerpo es `.bbnx-body` y Poool deja el resto de párrafos
+ * en bloques `[data-paywall-hidden]`; en la antigua cada párrafo lleva la clase
+ * `.ft-text`. Se prueban los selectores en orden y se repone con el JSON-LD
+ * cuando lo visible es más corto, como en El País.
  */
 (() => {
   'use strict';
@@ -19,32 +21,10 @@
   /**
    * Selectores del cuerpo por host, en orden de preferencia.
    *
-   * Algunas cabeceras conviven con dos plantillas (la antigua `.ft-text` y la
-   * nueva `.bbnx-body`); se prueban en orden y se usa la primera que exista.
-   * El valor puede ser un selector o una lista de selectores.
+   * Algunas cabeceras conviven con la plantilla nueva (`.bbnx-body`) y la
+   * antigua (`.ft-text`); se usa la primera que exista.
    */
   const RULES = {
-    'elpais.com': '[data-dtm-region="articulo_cuerpo"]',
-    'as.com': '[data-dtm-region="articulo_cuerpo"]',
-    'mundodeportivo.com': '.c-detail__body',
-    'eleconomista.es': '.Article__paragraphGroup:has(p)',
-    'lavanguardia.com': '.article_content',
-    'vogue.es': '.article-body__content',
-    'revistagq.com': '.article-body__content',
-    'vanityfair.es': '.article-body__content',
-    'harpersbazaar.es': '.article-body__content',
-    'hola.com': '.hm-article__body',
-    'nationalgeographic.com.es': '.article-body',
-    'elperiodico.com': '.ft-helper-closenews-all',
-    'lne.es': '.ft-helper-closenews-all',
-    'farodevigo.es': '.ft-helper-closenews-all',
-    'laopiniondemalaga.es': '.ft-helper-closenews-all',
-    'laprovincia.es': '.ft-helper-closenews-all',
-    'informacion.es': '.ft-helper-closenews-all',
-    'levante-emv.com': '.ft-helper-closenews-all',
-    'laopiniondemurcia.es': '.ft-helper-closenews-all',
-    // Prensa Ibérica: convive la plantilla nueva (`.bbnx-body`, Poool) con la
-    // antigua (`.ft-text` por párrafo); se prueban en ese orden.
     'diariodemallorca.es': ['.bbnx-body', '.ft-text'],
     'diariodesevilla.es': ['.bbnx-body', '.ft-text'],
     'malagahoy.es': ['.bbnx-body', '.ft-text'],
@@ -53,6 +33,7 @@
     'granadahoy.com': ['.bbnx-body', '.ft-text'],
     'diariodealmeria.es': ['.bbnx-body', '.ft-text'],
   };
+
   const RAW_RULE = Object.entries(RULES)
     .find(([host]) => HOST === host || HOST.endsWith(`.${host}`))?.[1];
   if (!RAW_RULE) return;
@@ -62,8 +43,8 @@
    * Cuerpo del artículo.
    *
    * Prueba los selectores del host en orden. Si el que coincide marca cada
-   * párrafo por separado (varios nodos, como `.ft-text`), se usa su contenedor
-   * común para no reponer dentro de un `<p>`.
+   * párrafo por separado (varios nodos, como `.ft-text`), se devuelve su
+   * contenedor común para no reponer dentro de un `<p>`.
    * @returns {Element|null}
    */
   const bodyOf = () => {
@@ -117,9 +98,8 @@
       .reduce((sum, p) => sum + p.textContent.length, 0);
     if (cachedLength <= currentLength * 1.1) return false;
 
-    // Si el selector del host marca párrafos sueltos (varios nodos con la
-    // misma clase, como `.ft-text`), los nuevos párrafos llevan esa clase para
-    // que el cuerpo siga localizándose tras la sustitución.
+    // Si el selector marca párrafos sueltos (`.ft-text`), los nuevos párrafos
+    // llevan esa clase para que el cuerpo siga localizándose tras la sustitución.
     const perParagraphClass = SELECTORS.map((selector) => {
       const el = document.querySelector(selector);
       return el && el.matches('p, h2, h3, li, span') ? el.className : '';

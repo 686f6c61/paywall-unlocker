@@ -4,11 +4,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 Cada versión tiene su etiqueta `vX.Y.Z` y su release en GitHub con el zip y su
 SHA-256.
 
+## [1.7.9] - 2026-12-24
+
+### Cambiado
+
+- Código reorganizado por capas: `src/core/` (común, service worker y popup) y
+  `src/sites/<plataforma>/` (una carpeta por plataforma).
+- Las cabeceras regionales que no son El Periódico pasan a su rama
+  **Cabeceras Varias** (`src/sites/cabeceras-varias/`), con tabla de selectores
+  por cabecera.
+
 ## [1.7.8] - 2026-12-24
 
 ### Añadido
 
-- **Prensa Ibérica**: Diario de Mallorca, Diario de Sevilla, Málaga Hoy, Diario
+- **Cabeceras Varias**: Diario de Mallorca, Diario de Sevilla, Málaga Hoy, Diario
   de Jerez, Huelva Información, Granada Hoy y Diario de Almería (49 con muro, 73
   medios en total). Usan la plantilla nueva `.bbnx-body` con Poool y el
   `articleBody` del JSON-LD.
@@ -22,7 +32,7 @@ SHA-256.
 
 ### Corregido
 
-- En la plantilla nueva de Prensa Ibérica el muro oculto trae el resto del
+- En la plantilla nueva de Cabeceras Varias el muro oculto trae el resto del
   cuerpo en `[data-paywall-hidden]`; el contador de texto visible ahora excluye
   lo que está dentro de esos bloques, para que la rama no crea que el cuerpo
   ya está completo. Esos bloques se destapan al desbloquear.

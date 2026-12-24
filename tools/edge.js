@@ -37,7 +37,7 @@ const shutdown = async () => {
     ],
   });
 
-  const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/background.js'));
+  const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/core/background.js'));
   const worker = await swTarget.worker();
   const extensionId = swTarget.url().split('/')[2];
 
@@ -78,7 +78,7 @@ const shutdown = async () => {
     });
     chrome.tabs.reload = async () => {};
   }, FREE, articleTab.id);
-  await popup.goto(`chrome-extension://${extensionId}/src/popup.html`);
+  await popup.goto(`chrome-extension://${extensionId}/src/core/popup.html`);
   await sleep(500);
   const covered = await popup.evaluate(() => ({
     host: document.getElementById('host').textContent,
@@ -104,7 +104,7 @@ const shutdown = async () => {
     chrome.tabs.query = async () => [{ id: 1, url: 'https://www.eldiario.es/x.html' }];
     chrome.tabs.sendMessage = async () => ({ enabled: true, article: true, paywall: false });
   });
-  await popup1b.goto(`chrome-extension://${extensionId}/src/popup.html`);
+  await popup1b.goto(`chrome-extension://${extensionId}/src/core/popup.html`);
   await sleep(400);
   const nowall = await popup1b.evaluate(() => document.getElementById('state').textContent);
   console.log('popup sin muro:', nowall);
@@ -117,7 +117,7 @@ const shutdown = async () => {
     chrome.tabs.query = async () => [{ id: 1, url: 'https://www.eldebate.com/x.html' }];
     chrome.tabs.sendMessage = async () => ({ enabled: true, article: null, open: true, paywall: false });
   });
-  await popupOpen.goto(`chrome-extension://${extensionId}/src/popup.html`);
+  await popupOpen.goto(`chrome-extension://${extensionId}/src/core/popup.html`);
   await sleep(400);
   const openMedia = await popupOpen.evaluate(() => document.getElementById('state').textContent);
   console.log('popup medio abierto:', openMedia);
@@ -129,7 +129,7 @@ const shutdown = async () => {
   await popup2.evaluateOnNewDocument(() => {
     chrome.tabs.query = async () => [{ id: 1, url: 'https://example.com/x' }];
   });
-  await popup2.goto(`chrome-extension://${extensionId}/src/popup.html`);
+  await popup2.goto(`chrome-extension://${extensionId}/src/core/popup.html`);
   await sleep(400);
   const uncovered = await popup2.evaluate(() => ({
     state: document.getElementById('state').textContent,
@@ -146,7 +146,7 @@ const shutdown = async () => {
     chrome.tabs.query = async () => [{ id: 1, url: 'https://amp.elmundo.es/cronica/2026/11/26/x.html' }];
     chrome.tabs.sendMessage = async () => ({ enabled: true, article: true, paywall: false });
   });
-  await popup3.goto(`chrome-extension://${extensionId}/src/popup.html`);
+  await popup3.goto(`chrome-extension://${extensionId}/src/core/popup.html`);
   await sleep(400);
   const ampHost = await popup3.evaluate(() => ({
     name: document.getElementById('site').textContent,
@@ -163,7 +163,7 @@ const shutdown = async () => {
     chrome.tabs.query = async () => [{ id, url: article }];
     chrome.tabs.sendMessage = async () => ({ enabled: true, article: true, paywall: true, source: 'json', paragraphs: 12 });
   }, FREE, articleTab.id);
-  await popup4.goto(`chrome-extension://${extensionId}/src/popup.html`);
+  await popup4.goto(`chrome-extension://${extensionId}/src/core/popup.html`);
   await sleep(400);
 
   // 7b. Contador de hoy: solo cuenta si el día guardado es el actual.
@@ -173,7 +173,7 @@ const shutdown = async () => {
     await popupStats.evaluateOnNewDocument(() => {
       chrome.tabs.query = async () => [{ id: 1, url: 'https://example.com/x' }];
     });
-    await popupStats.goto(`chrome-extension://${extensionId}/src/popup.html`);
+    await popupStats.goto(`chrome-extension://${extensionId}/src/core/popup.html`);
     await sleep(400);
     const stats = await popupStats.evaluate(() => ({
       today: document.getElementById('today').textContent,

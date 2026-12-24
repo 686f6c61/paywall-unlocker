@@ -33,7 +33,7 @@ let profile = null;
     ],
   });
 
-  const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/background.js'));
+  const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/core/background.js'));
   const page = await browser.newPage();
   await page.goto(URL, { waitUntil: 'domcontentloaded' });
   await sleep(2500);
@@ -53,7 +53,7 @@ let profile = null;
       return { enabled: true, article: true, paywall: true, paragraphs: 12 };
     };
   }, URL, tab.id);
-  await popup.goto(`chrome-extension://${swTarget.url().split('/')[2]}/src/popup.html`);
+  await popup.goto(`chrome-extension://${swTarget.url().split('/')[2]}/src/core/popup.html`);
   await sleep(400);
 
   await page.evaluate(() => window.scrollTo(0, 900));

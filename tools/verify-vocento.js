@@ -72,7 +72,7 @@ const countVisible = (selector) => (page) => page.evaluate((sel) => {
     ],
   });
 
-  const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/background.js'));
+  const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/core/background.js'));
   const worker = await swTarget.worker();
 
   // 1. Muro blando real: los nodos `hidden` deben quedar destapados.

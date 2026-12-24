@@ -1,6 +1,6 @@
 {
   "name": "paywall-unlocker",
-  "version": "1.7.8",
+  "version": "1.7.9",
   "private": true,
   "description": "Extensión para Chrome y derivados que muestra los artículos completos de 64 diarios españoles sin el muro de pago.",
   "scripts": {

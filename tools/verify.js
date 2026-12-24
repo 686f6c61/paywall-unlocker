@@ -92,7 +92,7 @@ const shutdown = async () => {
 
   // El service worker correcto es el de esta extensión, no otro del navegador.
   const swTarget = browser.targets().find(
-    (t) => t.type() === 'service_worker' && t.url().endsWith('/src/background.js')
+    (t) => t.type() === 'service_worker' && t.url().endsWith('/src/core/background.js')
   );
   assert.ok(swTarget, 'El service worker de la extensión debe estar activo');
   const worker = await swTarget.worker();
@@ -152,7 +152,7 @@ const shutdown = async () => {
   await worker.evaluate(() => chrome.storage.local.set({ disabledHosts: [] }));
   const extensionId = swTarget.url().split('/')[2];
   const popup = await browser.newPage();
-  await popup.goto(`chrome-extension://${extensionId}/src/popup.html`);
+  await popup.goto(`chrome-extension://${extensionId}/src/core/popup.html`);
   await sleep(500);
   const popupText = await popup.evaluate(() => document.body.innerText);
   assert.match(popupText, /desbloqueo de prensa/i, 'El popup debe renderizar');

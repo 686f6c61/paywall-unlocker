@@ -52,7 +52,7 @@ const linksOf = (page, host) => page.evaluate((h) => {
     ],
   });
 
-  const sw = await browser.waitForTarget((t) => t.url().endsWith('/src/background.js'));
+  const sw = await browser.waitForTarget((t) => t.url().endsWith('/src/core/background.js'));
   const worker = await sw.worker();
   const page = await browser.newPage();
   const results = [];

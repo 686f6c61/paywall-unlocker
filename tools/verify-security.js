@@ -93,7 +93,7 @@ const shutdown = async () => {
     args: browserUtil.extensionArgs(EXT),
   });
 
-  const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/background.js'));
+  const swTarget = await browser.waitForTarget((t) => t.url().endsWith('/src/core/background.js'));
   const worker = await swTarget.worker();
   const extensionId = swTarget.url().split('/')[2];
   const page = await browser.newPage();
@@ -221,7 +221,7 @@ const shutdown = async () => {
     chrome.storage.local.get = async () => ({});
     navigator.clipboard.writeText = async (text) => { window.__copied = text; };
   });
-  await popup.goto(`chrome-extension://${extensionId}/src/popup.html`);
+  await popup.goto(`chrome-extension://${extensionId}/src/core/popup.html`);
   await sleep(300);
   await popup.evaluate(() => {
     document.getElementById('howto').click();
