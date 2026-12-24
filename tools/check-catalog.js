@@ -85,9 +85,11 @@ const readmeFlat = readme.replace(/\s+/g, ' ');
 const missingReadme = mediaEntries.filter((m) => !readmeFlat.includes(m.n)).map((m) => m.n);
 assert.deepEqual(missingReadme, [], `Medios ausentes en README.md: ${missingReadme.join(', ')}`);
 
+// La landing solo lista los medios con muro activo (los demás no se tocan).
 const landingFlat = landing.replace(/\s+/g, ' ');
-const missingLanding = mediaEntries.filter((m) => !landingFlat.includes(m.n)).map((m) => m.n);
-assert.deepEqual(missingLanding, [], `Medios ausentes en docs/index.html: ${missingLanding.join(', ')}`);
+const wallMedia = mediaEntries.filter((m) => m.s === 'wall');
+const missingLanding = wallMedia.filter((m) => !landingFlat.includes(m.n)).map((m) => m.n);
+assert.deepEqual(missingLanding, [], `Medios con muro ausentes en docs/index.html: ${missingLanding.join(', ')}`);
 
 // 6. Resolución de especificidad: Cinco Días no debe quedar sombreado por El País.
 const bySpecificity = [...mediaEntries].sort((a, b) => b.h.length - a.h.length);

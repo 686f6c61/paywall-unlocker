@@ -8,7 +8,7 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-DEFAULT_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/desbloqueo-prensa-onion"
+DEFAULT_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/paywall-unlocker-onion"
 if [ -n "${ONION_DIR:-}" ]; then
   DIR="$ONION_DIR"
 elif [ -f "$ROOT/.onion/hs/hs_ed25519_secret_key" ]; then

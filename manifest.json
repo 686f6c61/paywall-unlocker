@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Desbloqueo de prensa",
-  "short_name": "Desbloqueo",
-  "version": "1.7.6",
+  "name": "Paywall Unlocker",
+  "short_name": "Paywall Unlocker",
+  "version": "1.7.7",
   "minimum_chrome_version": "105",
   "description": "Muestra los artículos completos de los principales diarios españoles sin el muro de pago.",
   "author": "Anónimo",
@@ -14,7 +14,7 @@
     "service_worker": "src/background.js"
   },
   "action": {
-    "default_title": "Desbloqueo de prensa",
+    "default_title": "Paywall Unlocker",
     "default_popup": "src/popup.html",
     "default_icon": {
       "16": "icons/icon16.png",

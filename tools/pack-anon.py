@@ -29,7 +29,7 @@ def update_landing(landing_path: str, version: str, name: str, digest: str, size
 
     page = re.sub(r'(<span class="hash">)[0-9a-f]{64}', rf"\g<1>{digest}", page)
     page = re.sub(r'(<span data-zip-size>)\d+ KB(</span>)', rf"\g<1>{size_kb} KB\g<2>", page)
-    page = re.sub(r"desbloqueo-prensa-[0-9]+\.[0-9]+\.[0-9]+\.zip", name, page)
+    page = re.sub(r"paywall-unlocker-[0-9]+\.[0-9]+\.[0-9]+\.zip", name, page)
     page = re.sub(r"(Versión )[0-9]+\.[0-9]+\.[0-9]+", rf"\g<1>{version}", page)
 
     with open(landing_path, "w", encoding="utf-8") as fh:
@@ -60,7 +60,7 @@ def main() -> None:
     with open(os.path.join(ROOT, "package.json"), encoding="utf-8") as fh:
         version = json.load(fh)["version"]
 
-    name = f"desbloqueo-prensa-{version}.zip"
+    name = f"paywall-unlocker-{version}.zip"
     out = os.path.join(ROOT, "dist", name)
     os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
 

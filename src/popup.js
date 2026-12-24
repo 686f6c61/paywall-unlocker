@@ -465,7 +465,7 @@ el('backHow').addEventListener('click', showMain);
 
 el('copyReport').addEventListener('click', async () => {
     const report = [
-    'Desbloqueo de prensa',
+    'Paywall Unlocker',
     `Versión: ${chrome.runtime.getManifest().version}`,
     `URL: ${tab?.url ? sanitizedUrl(tab.url) : 'desconocida'}`,
     `Host: ${host || 'desconocido'}`,

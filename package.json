@@ -1,8 +1,8 @@
 {
-  "name": "desbloqueo-prensa",
-  "version": "1.7.6",
+  "name": "paywall-unlocker",
+  "version": "1.7.7",
   "private": true,
-  "description": "Extensión de Chrome que muestra los artículos completos de 64 diarios españoles sin el muro de pago.",
+  "description": "Extensión para Chrome y derivados que muestra los artículos completos de 64 diarios españoles sin el muro de pago.",
   "scripts": {
     "check": "node tools/check-catalog.js",
     "verify": "node tools/verify.js",

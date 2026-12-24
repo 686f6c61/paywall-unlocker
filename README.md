@@ -1,12 +1,12 @@
-# Desbloqueo de prensa
+# Paywall Unlocker
 
-Extensión para Google Chrome que muestra los artículos completos de 64
-diarios españoles cuando presentan su muro de pago. Funciona
-sobre el texto que la propia página ya ha entregado o que el medio publica en
-su versión AMP: no pide cuenta, no falsifica cookies de suscripción y no envía
-datos a ningún servidor propio.
+Extensión para Chrome y derivados (Brave, Edge) que muestra los artículos
+completos de 64 diarios españoles cuando presentan su muro de pago: 40 con muro
+activo hoy y 24 que se leen sin cortes. Funciona sobre el texto que la propia
+página ya ha entregado o que el medio publica en su versión AMP: no pide cuenta,
+no falsifica cookies de suscripción y no envía datos a ningún servidor propio.
 
-**Web y descarga directa:** https://timely-jalebi-9f1f65.netlify.app/
+**Web y descarga directa:** https://686f6c61.github.io/paywall-unlocker/ · [Historial de cambios](CHANGELOG.md)
 
 ![Popup de la extensión](assets/captura-popup.png)
 
@@ -25,6 +25,7 @@ datos a ningún servidor propio.
 - [Estructura y mantenimiento](#estructura-y-mantenimiento)
 - [Desarrollo y pruebas](#desarrollo-y-pruebas)
 - [Límites conocidos](#límites-conocidos)
+- [Historial de cambios](#historial-de-cambios)
 - [Aviso legal](#aviso-legal)
 
 ## Qué hace y qué no hace
@@ -81,10 +82,10 @@ Store. Son unos minutos y solo hay que hacerlo una vez.
 
 - Usa Google Chrome de escritorio. En Android o iOS no se pueden cargar
   extensiones descomprimidas.
-- Descarga el archivo `desbloqueo-prensa-1.7.6.zip` desde la [web del
-  proyecto](https://timely-jalebi-9f1f65.netlify.app/#descarga) (o desde
-  `dist/desbloqueo-prensa-1.7.6.zip` si lo empaquetas en local).
-- Elige una carpeta estable, por ejemplo `~/Documentos/desbloqueo-prensa`.
+- Descarga el archivo `paywall-unlocker-1.7.7.zip` desde la [web del
+  proyecto](https://686f6c61.github.io/paywall-unlocker/#instalar) (o desde
+  `dist/paywall-unlocker-1.7.7.zip` si lo empaquetas en local).
+- Elige una carpeta estable, por ejemplo `~/Documentos/paywall-unlocker`.
   Chrome guarda la ruta: si luego mueves o borras la carpeta, la extensión deja
   de cargarse.
 
@@ -92,13 +93,14 @@ Store. Son unos minutos y solo hay que hacerlo una vez.
 
 1. Descomprime el zip dentro de esa carpeta. Dentro debe quedar directamente el
    archivo `manifest.json` junto a `src/` e `icons/`.
-2. Abre Chrome y escribe `chrome://extensions/` en la barra de direcciones.
+2. Abre Chrome y escribe `chrome://extensions/` en la barra de direcciones
+   (en Brave, `brave://extensions/`).
 3. Activa el interruptor **Modo de desarrollador**, arriba a la derecha.
 4. Pulsa **Cargar descomprimida**.
 5. Selecciona esa carpeta, la que contiene `manifest.json`. No selecciones la
    carpeta superior.
 6. La tarjeta de la extensión aparece en la lista. Pulsa el icono de pieza de
-   puzzle de la barra de herramientas y fija «Desbloqueo de prensa» para tenerla
+   puzzle de la barra de herramientas y fija «Paywall Unlocker» para tenerla
    a mano.
 
 ### Aviso de Chrome al reiniciar
@@ -170,7 +172,7 @@ extensión.
 ## Solución de problemas
 
 **La extensión no aparece en la barra.**
-Pulsa el icono de pieza de puzzle y fija «Desbloqueo de prensa». Si tampoco está
+Pulsa el icono de pieza de puzzle y fija «Paywall Unlocker». Si tampoco está
 en la lista, vuelve a `chrome://extensions/` y comprueba que la tarjeta existe y
 está activa.
 
@@ -236,6 +238,8 @@ dos pestañas no se pisen.
 - `tabs`: leer la pestaña activa y recargarla desde el popup.
 - `host_permissions` solo para `amp.elmundo.es`, necesario para pedir su AMP sin
   las restricciones de CORS.
+- `web_accessible_resources`: solo `src/vozpopuli-page.js` y solo para
+  `vozpopuli.com`, necesario para su shim en el mundo de la página.
 - El resto de sitios se declaran en `content_scripts`, sin permisos amplios.
 
 No hay peticiones a servidores propios ni telemetría. Las únicas peticiones
@@ -257,6 +261,8 @@ externas son las versiones AMP de los artículos, al dominio de cada medio.
 | `src/background.js` | Distintivo y contador |
 | `src/popup.*` | Panel de control |
 | `tools/fixtures/` | Copias reales para las pruebas |
+| `docs/` | Web estática (GitHub Pages): landing, capturas, descargas y fuentes locales |
+| `CHANGELOG.md` | Historial de cambios por versión |
 | `tools/` | Verificación, diagnóstico e iconos |
 
 Para actualizar un medio se toca solo su archivo y su prueba. Si un medio de una
@@ -289,10 +295,17 @@ usan Chrome for Testing en `.browsers`. El País, Expansión y El Economista
 bloquean el navegador de pruebas con DataDome; sus verificaciones usan copias
 reales del HTML.
 
+## Historial de cambios
+
+Cada versión está en [CHANGELOG.md](CHANGELOG.md) y en las
+[releases de GitHub](https://github.com/686f6c61/paywall-unlocker/releases), con el
+zip y su hash.
+
 ## Límites conocidos
 
-- Los medios gratuitos se comprobaron con varios artículos, pero pueden activar
-  un muro cuando quieran y habría que revisarlos.
+- Los 24 medios hoy abiertos se comprobaron con varios artículos, pero pueden
+  activar un muro cuando quieran y habría que revisarlos.
+- La web lista solo los 40 medios con muro activo; los abiertos no se tocan.
 - En Vocento y Prensa Ibérica se verificó un representante por plataforma; el
   resto hereda el mecanismo.
 - El AMP puede no existir en directos o piezas especiales; el JSON-LD cubre el
