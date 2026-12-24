@@ -24,7 +24,7 @@ jobs:
       - name: Validar manifiesto, sintaxis y catálogo
         run: |
           node -e "JSON.parse(require('fs').readFileSync('manifest.json'))"
-          for f in src/*.js tools/*.js; do node --check "$f"; done
+          find src tools -name '*.js' -print0 | xargs -0 -n1 node --check
           npm run check
       - name: Instalar Chrome for Testing
         run: npm run setup-browser
