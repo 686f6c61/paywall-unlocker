@@ -4,6 +4,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 Cada versión tiene su etiqueta `vX.Y.Z` y su release en GitHub con el zip y su
 SHA-256.
 
+## [1.7.8] - 2026-12-24
+
+### Añadido
+
+- **Prensa Ibérica**: Diario de Mallorca, Diario de Sevilla, Málaga Hoy, Diario
+  de Jerez, Huelva Información, Granada Hoy y Diario de Almería (49 con muro, 73
+  medios en total). Usan la plantilla nueva `.bbnx-body` con Poool y el
+  `articleBody` del JSON-LD.
+- **Vocento**: El Comercio de Asturias y La Gaceta de Salamanca.
+
+### Corregido
+
+- En la plantilla nueva de Prensa Ibérica el muro oculto trae el resto del
+  cuerpo en `[data-paywall-hidden]`; el contador de texto visible ahora excluye
+  lo que está dentro de esos bloques, para que la rama no crea que el cuerpo
+  ya está completo. Esos bloques se destapan al desbloquear.
+- En Vocento el muro blando ya no solo aparece en `.paywall[hidden]`: en
+  El Comercio y La Gaceta puede estar visible con la clase `pw-open`; se
+  destapa igual.
+
 ## [1.7.7] - 2026-12-24
 
 ### Cambiado

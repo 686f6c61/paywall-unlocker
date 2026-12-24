@@ -1,7 +1,7 @@
 # Paywall Unlocker
 
 Extensión para Chrome y derivados (Brave, Edge) que muestra los artículos
-completos de 64 diarios españoles cuando presentan su muro de pago: 40 con muro
+completos de 73 diarios españoles cuando presentan su muro de pago: 49 con muro
 activo hoy y 24 que se leen sin cortes. Funciona sobre el texto que la propia
 página ya ha entregado o que el medio publica en su versión AMP: no pide cuenta,
 no falsifica cookies de suscripción y no envía datos a ningún servidor propio.
@@ -61,7 +61,9 @@ Vanguardia y El Periódico.
 
 Regionales: El Correo, El Diario Vasco, Sur, Ideal, Hoy, El Norte de Castilla,
 La Verdad, La Nueva España, Faro de Vigo, La Opinión de Málaga, La Provincia,
-Información, Levante-EMV y La Opinión de Murcia.
+Información, Levante-EMV, La Opinión de Murcia, El Comercio de Asturias, La
+Gaceta de Salamanca, Diario de Mallorca, Diario de Sevilla, Málaga Hoy, Diario
+de Jerez, Huelva Información, Granada Hoy y Diario de Almería.
 
 Deportivos: As, Marca, Mundo Deportivo, Relevo, Sport y Estadio Deportivo.
 
@@ -82,9 +84,9 @@ Store. Son unos minutos y solo hay que hacerlo una vez.
 
 - Usa Google Chrome de escritorio. En Android o iOS no se pueden cargar
   extensiones descomprimidas.
-- Descarga el archivo `paywall-unlocker-1.7.7.zip` desde la [web del
+- Descarga el archivo `paywall-unlocker-1.7.8.zip` desde la [web del
   proyecto](https://686f6c61.github.io/paywall-unlocker/#instalar) (o desde
-  `dist/paywall-unlocker-1.7.7.zip` si lo empaquetas en local).
+  `dist/paywall-unlocker-1.7.8.zip` si lo empaquetas en local).
 - Elige una carpeta estable, por ejemplo `~/Documentos/paywall-unlocker`.
   Chrome guarda la ruta: si luego mueves o borras la carpeta, la extensión deja
   de cargarse.
@@ -141,7 +143,7 @@ Desde ahí se puede:
 - Recargar sin perder la posición de scroll.
 - Desactivar el desbloqueo solo en ese dominio, con opción de deshacer.
 - Consultar el contador de hoy y el total, y reiniciarlo con confirmación.
-- Buscar entre los 64 medios por nombre o dominio, agrupados por categoría, y
+- Buscar entre los 73 medios por nombre o dominio, agrupados por categoría, y
   abrir cualquiera en la pestaña actual.
 - Consultar «Cómo funciona» y copiar un informe con la URL y el estado.
 

@@ -36,16 +36,25 @@
 
   /**
    * Destapa el muro blando.
-   * @returns {boolean} si había contenido oculto.
+   *
+   * En El Comercio y La Gaceta las variantes nuevas usan `.paywall` sin el
+   * atributo `hidden` (clase `pw-open` o directamente visible) dentro del
+   * propio cuerpo; antes solo se buscaba `.paywall[hidden]`.
+   * @returns {boolean} si había contenido oculto o marcado como muro.
    */
   const revealHiddenContent = () => {
-    const hidden = document.querySelectorAll('.paywall[hidden]');
-    if (!hidden.length) return false;
-    hidden.forEach((el) => {
+    const blocks = document.querySelectorAll('.paywall');
+    if (!blocks.length) return false;
+    let hadWall = false;
+    blocks.forEach((el) => {
+      if (el.closest('ev-paywall')) return;
+      if (el.hidden || el.getAttribute('aria-hidden') === 'true' || /\bpw-open\b/.test(el.className)) {
+        hadWall = true;
+      }
       el.hidden = false;
       el.removeAttribute('aria-hidden');
     });
-    return true;
+    return hadWall;
   };
 
   /**

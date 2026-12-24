@@ -37,6 +37,14 @@
     'informacion.es': '.ft-helper-closenews-all',
     'levante-emv.com': '.ft-helper-closenews-all',
     'laopiniondemurcia.es': '.ft-helper-closenews-all',
+    // Prensa Ibérica (plantilla nueva, Poool): el cuerpo es `.bbnx-body`.
+    'diariodemallorca.es': '.bbnx-body',
+    'diariodesevilla.es': '.bbnx-body',
+    'malagahoy.es': '.bbnx-body',
+    'diariodejerez.es': '.bbnx-body',
+    'huelvainformacion.es': '.bbnx-body',
+    'granadahoy.com': '.bbnx-body',
+    'diariodealmeria.es': '.bbnx-body',
   };
   const RULE = Object.entries(RULES)
     .find(([host]) => HOST === host || HOST.endsWith(`.${host}`))?.[1];
@@ -72,7 +80,11 @@
     const texts = getJsonLdTexts();
     if (!texts.length) return false;
 
+    // Solo cuenta lo que el lector ve: los bloques que el muro oculta con
+    // `[data-paywall-hidden]` (Poool) o `[hidden]` no son texto visible y
+    // sumarlos haría creer que el cuerpo ya está completo.
     const currentLength = [...body.querySelectorAll('p')]
+      .filter((p) => !p.closest('[data-paywall-hidden], [hidden], [aria-hidden="true"]'))
       .reduce((sum, p) => sum + p.textContent.length, 0);
     if (cachedLength <= currentLength * 1.1) return false;
 
@@ -104,6 +116,16 @@
       paywallSeen = true;
     }
     body.removeAttribute('hidden');
+
+    // Poool parte el cuerpo en bloques `[data-paywall-hidden]` con `hidden`.
+    body.querySelectorAll('[data-paywall-hidden]').forEach((block) => {
+      block.hidden = false;
+      block.removeAttribute('hidden');
+      block.removeAttribute('inert');
+      block.removeAttribute('aria-hidden');
+      block.style.removeProperty('display');
+      paywallSeen = true;
+    });
 
     const boxes = [...document.querySelectorAll('[class*="paywall"], [id*="paywall"], [data-paywall]')]
       .filter((box) => box !== body && !box.contains(body));

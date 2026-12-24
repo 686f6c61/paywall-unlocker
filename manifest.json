@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Paywall Unlocker",
   "short_name": "Paywall Unlocker",
-  "version": "1.7.7",
+  "version": "1.7.8",
   "minimum_chrome_version": "105",
   "description": "Muestra los artículos completos de los principales diarios españoles sin el muro de pago.",
   "author": "Anónimo",
@@ -71,7 +71,11 @@
         "*://elnortedecastilla.es/*",
         "*://*.elnortedecastilla.es/*",
         "*://laverdad.es/*",
-        "*://*.laverdad.es/*"
+        "*://*.laverdad.es/*",
+        "*://elcomercio.es/*",
+        "*://*.elcomercio.es/*",
+        "*://lagacetadesalamanca.es/*",
+        "*://*.lagacetadesalamanca.es/*"
       ],
       "js": [
         "src/scroll.js",
@@ -239,7 +243,21 @@
         "*://hola.com/*",
         "*://*.hola.com/*",
         "*://nationalgeographic.com.es/*",
-        "*://*.nationalgeographic.com.es/*"
+        "*://*.nationalgeographic.com.es/*",
+        "*://diariodemallorca.es/*",
+        "*://*.diariodemallorca.es/*",
+        "*://diariodesevilla.es/*",
+        "*://*.diariodesevilla.es/*",
+        "*://malagahoy.es/*",
+        "*://*.malagahoy.es/*",
+        "*://diariodejerez.es/*",
+        "*://*.diariodejerez.es/*",
+        "*://huelvainformacion.es/*",
+        "*://*.huelvainformacion.es/*",
+        "*://granadahoy.com/*",
+        "*://*.granadahoy.com/*",
+        "*://diariodealmeria.es/*",
+        "*://*.diariodealmeria.es/*"
       ],
       "js": [
         "src/scroll.js",
