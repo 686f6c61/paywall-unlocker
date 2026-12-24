@@ -152,6 +152,7 @@ const CASES = [
     selector: '.ft-text',
     urlKey: '137788122',
     commonContainer: true,
+    minParagraphs: 4,
   },
   // Vocento: muro visible con `.paywall` (pw-open); la oferta es `<ev-paywall>`.
   {
