@@ -4,6 +4,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 Cada versión tiene su etiqueta `vX.Y.Z` y su release en GitHub con el zip y su
 SHA-256.
 
+## [1.7.10] - 2026-12-27
+
+### Corregido
+
+- El Mundo: el modal de suscripción de Piano (`.tp-modal` + `tp-modal-open` en
+  el body) bloqueaba el scroll de la página y la extensión no lo retiraba.
+  Ahora se oculta el modal (fuera del artículo), se limpia el bloqueo de scroll
+  (`clearScrollLock` compartido) y se conserva el cuerpo repuesto. La prueba
+  `verify-elmundo.js` lo cubre.
+- `clearScrollLock` se aplica al final de cada rama (El País, Cabeceras Varias,
+  Vocento y genérico) para no dejar bloqueada la página por un modal de pago.
+
 ## [1.7.9] - 2026-12-24
 
 ### Cambiado

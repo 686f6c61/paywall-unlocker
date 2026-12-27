@@ -12,7 +12,7 @@
   if (window.top !== window) return;
 
   const {
-    HOST, isVisible, createFrameScheduler, createReporter, initSite, watchNavigation,
+    HOST, clearScrollLock, isVisible, createFrameScheduler, createReporter, initSite, watchNavigation,
     createArticleWatcher, jsonLdBody, jsonLdToParagraphTexts,
   } = window.__eeCommon;
 
@@ -143,6 +143,7 @@
       document.documentElement.dataset.eeJson = '1';
     }
 
+    clearScrollLock();
     if (paywallSeen) reporter.unlocked();
   };
 

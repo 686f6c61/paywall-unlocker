@@ -143,6 +143,27 @@
     };
   };
 
+  /**
+   * Devuelve el scroll a la página si un modal de suscripción lo había
+   * bloqueado (Piano añade `tp-modal-open` al body y `overflow: hidden` al
+   * documento). Solo toca estilos inline y clases de bloqueo conocidas, para
+   * no pisar el diseño del medio.
+   *
+   * Se llama tras ocultar la caja del muro: si no hay ningún modal visible
+   * delante, el lector debe poder seguir bajando por el artículo.
+   */
+  const clearScrollLock = () => {
+    for (const el of [document.documentElement, document.body]) {
+      if (!el) continue;
+      if (el.style.overflow && el.style.overflow.includes('hidden')) el.style.overflow = '';
+      if (el.style.position === 'fixed') el.style.position = '';
+    }
+    for (const cls of ['tp-modal-open', 'modal-open', 'no-scroll', 'tp-modal-open--fixed']) {
+      document.body?.classList.remove(cls);
+      document.documentElement.classList.remove(cls);
+    }
+  };
+
   /** Muestra un aviso efímero de que el artículo se ha abierto. */
   const showToast = () => {
     if (document.visibilityState !== 'visible' || document.getElementById('ee-unlocker-toast')) return;
@@ -750,6 +771,7 @@
     jsonLdBody,
     jsonLdToParagraphTexts,
     jsonLdToParagraphs,
+    clearScrollLock,
     isSafeHttpUrl,
     isSameSiteHttps,
     sanitizeSrcset,

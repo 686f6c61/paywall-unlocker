@@ -18,7 +18,7 @@
   if (window.top !== window) return;
 
   const {
-    HOST, createFrameScheduler, createReporter, initSite, watchNavigation,
+    HOST, isVisible, createFrameScheduler, createReporter, initSite, watchNavigation, clearScrollLock,
     createArticleWatcher, isSafeHttpUrl, sanitizeNode, convertAmpImg, createRemoteBodyLoader,
   } = window.__eeCommon;
 
@@ -32,10 +32,20 @@
     document.getElementById('banda_suscripcion')?.setAttribute('data-ee-hidden', '1');
   };
 
-  /** Oculta las cajas del muro, salvo el propio cuerpo del artículo. */
+  /**
+   * Oculta las cajas del muro y los modales de suscripción de Piano, salvo el
+   * propio cuerpo del artículo. Se ocultan fuera del `article` también: el
+   * modal de Piano se cuelga en `body`, no dentro del artículo.
+   */
   const hideWallBoxes = (article) => {
-    article.querySelectorAll('[class*="paywall"]').forEach((el) => {
-      if (el.classList.contains('ue-c-article__body')) return;
+    const boxes = [
+      ...article.querySelectorAll('[class*="paywall"]'),
+      ...[...document.querySelectorAll('.tp-modal, [class*="tp-container-inner"], .tp-modal-backdrop')]
+        .filter((el) => el !== document.body && el !== document.documentElement),
+    ];
+    const body = bodyOf(article);
+    boxes.forEach((el) => {
+      if (el === body || el.contains(body)) return;
       el.setAttribute('data-ee-hidden', '1');
     });
   };
@@ -146,6 +156,12 @@
 
     hideBand();
     hideWallBoxes(article);
+    // Si el muro había abierto un modal de Piano, al ocultarlo se quita el
+    // bloqueo que deja el scroll: sin esto la página no se puede mover.
+    const modalVisible = [...document.querySelectorAll('.tp-modal')]
+      .some((el) => el !== document.body && el !== document.documentElement &&
+        !el.hasAttribute('data-ee-hidden') && isVisible(el));
+    if (!modalVisible) clearScrollLock();
     document.documentElement.dataset.eeUnlocker = 'on';
 
     // Un cuerpo con pocos párrafos puede estar truncado por el muro duro. Se

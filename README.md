@@ -84,9 +84,9 @@ Store. Son unos minutos y solo hay que hacerlo una vez.
 
 - Usa Google Chrome de escritorio. En Android o iOS no se pueden cargar
   extensiones descomprimidas.
-- Descarga el archivo `paywall-unlocker-1.7.9.zip` desde la [web del
+- Descarga el archivo `paywall-unlocker-1.7.10.zip` desde la [web del
   proyecto](https://686f6c61.github.io/paywall-unlocker/#instalar) (o desde
-  `dist/paywall-unlocker-1.7.9.zip` si lo empaquetas en local).
+  `dist/paywall-unlocker-1.7.10.zip` si lo empaquetas en local).
 - Elige una carpeta estable, por ejemplo `~/Documentos/paywall-unlocker`.
   Chrome guarda la ruta: si luego mueves o borras la carpeta, la extensión deja
   de cargarse.

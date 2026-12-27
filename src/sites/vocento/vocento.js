@@ -18,7 +18,7 @@
   if (window.top !== window) return;
 
   const {
-    HOST, createFrameScheduler, createReporter, initSite, watchNavigation,
+    HOST, clearScrollLock, createFrameScheduler, createReporter, initSite, watchNavigation,
     createArticleWatcher, sanitizeNode, convertAmpImg, createRemoteBodyLoader,
   } = window.__eeCommon;
 
@@ -125,6 +125,7 @@
     if (countParagraphs(container) <= 2) bodyLoader.load();
 
     document.documentElement.dataset.eeUnlocker = 'on';
+    clearScrollLock();
     if (paywallSeen) reporter.unlocked();
   };
 

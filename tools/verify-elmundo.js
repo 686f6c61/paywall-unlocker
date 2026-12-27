@@ -70,6 +70,20 @@ const simulateWall = () => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.evaluateOnNewDocument(simulateWall);
+  await page.evaluateOnNewDocument(() => {
+    // El muro de Piano abre un modal `.tp-modal` y bloquea el scroll del
+    // documento; la extensión debe ocultar el modal y devolver el scroll.
+    window.addEventListener('DOMContentLoaded', () => {
+      const modal = document.createElement('div');
+      modal.className = 'tp-modal';
+      modal.textContent = 'Suscríbete';
+      modal.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:99999;height:500px;';
+      document.body.appendChild(modal);
+      document.body.classList.add('tp-modal-open');
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+    }, { once: true });
+  });
 
   await page.goto(URL, { waitUntil: 'domcontentloaded' });
   await sleep(5000);
@@ -81,7 +95,12 @@ const simulateWall = () => {
       return s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity) > 0 && r.height > 0;
     };
     const paragraphs = [...document.querySelectorAll('.ue-c-article__body p')];
+    const modal = document.querySelector('.tp-modal');
     return {
+      modalVisible: modal ? visible(modal) : null,
+      scrollLock: document.body.style.overflow === 'hidden' ||
+        document.documentElement.style.overflow === 'hidden' ||
+        document.body.classList.contains('tp-modal-open'),
       total: paragraphs.length,
       visible: paragraphs.filter(visible).length,
       lastVisible: paragraphs.length ? visible(paragraphs.at(-1)) : false,
@@ -110,6 +129,8 @@ const simulateWall = () => {
   assert.equal(state.lastVisible, true, 'El último párrafo debe verse');
   assert.equal(state.box, false, 'La caja de suscripción debe ocultarse');
   assert.equal(state.band, false, 'La banda de suscripción debe ocultarse');
+  assert.equal(state.modalVisible, false, 'El modal de Piano debe ocultarse');
+  assert.equal(state.scrollLock, false, 'El bloqueo de scroll debe retirarse');
   assert.ok(state.amp === '1' || state.json === '1', 'Debe usarse el AMP o el JSON-LD');
   assert.ok(state.title, 'El titular debe seguir presente');
   assert.equal(badge, 'ON', 'El distintivo debe indicar desbloqueo');

@@ -13,7 +13,7 @@
   if (window.top !== window) return;
 
   const {
-    HOST, isVisible, createFrameScheduler, createReporter, initSite, watchNavigation, createArticleWatcher,
+    HOST, clearScrollLock, isVisible, createFrameScheduler, createReporter, initSite, watchNavigation, createArticleWatcher,
   } = window.__eeCommon;
 
   const RULES = {
@@ -88,6 +88,7 @@
     paywallSeen ||= boxes.some((box) => !box.hasAttribute('data-ee-hidden') && isVisible(box));
     boxes.forEach((box) => box.setAttribute('data-ee-hidden', '1'));
 
+    clearScrollLock();
     if (paywallSeen) reporter.unlocked();
   };
 

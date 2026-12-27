@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Paywall Unlocker",
   "short_name": "Paywall Unlocker",
-  "version": "1.7.9",
+  "version": "1.7.10",
   "minimum_chrome_version": "105",
   "description": "Muestra los artículos completos de los principales diarios españoles sin el muro de pago.",
   "author": "Anónimo",
