@@ -4,6 +4,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 Cada versión tiene su etiqueta `vX.Y.Z` y su release en GitHub con el zip y su
 SHA-256.
 
+## [1.7.11] - 2026-12-29
+
+### Corregido
+
+- El popup no mostraba el icono de la extensión (`src/icons/icon48.png` no
+  existía): tras la reorganización por capas la ruta relativa se quedó con un
+  `../` de menos. Ahora apunta a `../../icons/icon48.png`.
+
 ## [1.7.10] - 2026-12-27
 
 ### Corregido
